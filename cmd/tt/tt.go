@@ -72,10 +72,6 @@ func run(args []string, env environment) int {
 	if err != nil {
 		return 2 //The flag package reports the error.
 	}
-	s, err := resolve(opts, env.stdinIsTerminal)
-	if err != nil {
-		return fail(env.stderr, err)
-	}
 
 	home, err := env.homeDir()
 	if err != nil {
@@ -86,6 +82,22 @@ func run(args []string, env environment) int {
 		resources: resource.New(home, env.stdin),
 		rng:       rand.New(rand.NewSource(env.now().UnixNano())),
 	}
+
+	//The commands which don't depend on the configuration work even if it is invalid.
+	if cmd, err := requestedCommand(opts); err == nil && (cmd == nil || cmd.configured) {
+		configured, err := deps.store.Options()
+		if err != nil {
+			return fail(env.stderr, err)
+		}
+		if opts, err = withConfigured(opts, args, configured); err != nil {
+			return fail(env.stderr, err)
+		}
+	}
+	s, err := resolve(opts, env.stdinIsTerminal)
+	if err != nil {
+		return fail(env.stderr, err)
+	}
+
 	if s.command != nil {
 		if err := s.command.run(s, env, deps); err != nil {
 			return fail(env.stderr, err)
@@ -117,19 +129,20 @@ type dependencies struct {
 
 // command is an action of tt other than typing tests.
 type command struct {
-	flag  string // The flag requesting it.
-	given func(o options) bool
-	run   func(s settings, env environment, deps dependencies) error
+	flag       string // The flag requesting it.
+	configured bool   // Whether it depends on the configuration, see withConfigured.
+	given      func(o options) bool
+	run        func(s settings, env environment, deps dependencies) error
 }
 
 // commands are the actions of tt other than typing tests, at most one of
 // which can be requested, see requestedCommand.
 var commands = []command{
-	{"list", func(o options) bool { return o.listType != "" }, listCommand},
-	{"v", func(o options) bool { return o.version }, versionCommand},
-	{"stats", func(o options) bool { return o.stats }, statsCommand},
-	{"keys", func(o options) bool { return o.keys }, keysCommand},
-	{"export", func(o options) bool { return o.export != "" }, exportCommand},
+	{"list", false, func(o options) bool { return o.listType != "" }, listCommand},
+	{"v", false, func(o options) bool { return o.version }, versionCommand},
+	{"stats", false, func(o options) bool { return o.stats }, statsCommand},
+	{"keys", true, func(o options) bool { return o.keys }, keysCommand},
+	{"export", false, func(o options) bool { return o.export != "" }, exportCommand},
 }
 
 func listCommand(s settings, env environment, deps dependencies) error {
@@ -181,7 +194,8 @@ func runTests(s settings, env environment, deps dependencies) (int, error) {
 	}
 
 	if s.rules.paceTarget != "" {
-		if s.rules.pace, err = stats.Pace(s.rules.paceTarget, stored, s.source.kind); err != nil {
+		//A configured pacer shows up once there is a result to take its speed from.
+		if s.rules.pace, err = stats.Pace(s.rules.paceTarget, stored, s.source.kind); err != nil && s.rules.paceGiven {
 			return 0, err
 		}
 	}

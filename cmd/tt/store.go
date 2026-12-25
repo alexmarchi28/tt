@@ -41,6 +41,9 @@ type paragraphStore interface {
 type configStore interface {
 	Config() (store.Config, error)
 	SaveConfig(cfg store.Config) error
+	// Options returns the options written by the user in the configuration,
+	// see withConfigured.
+	Options() (map[string]interface{}, error)
 }
 
 // historyStore gives access to what was typed so far.

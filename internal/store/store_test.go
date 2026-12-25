@@ -1,6 +1,7 @@
 package store
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -207,6 +208,81 @@ func TestStoreConfig(t *testing.T) {
 	}
 	if cfg, err := s.Config(); err != nil || cfg.Theme != "dracula" {
 		t.Errorf("Config() = %+v, %v, want the theme saved", cfg, err)
+	}
+}
+
+// The options written by the user are read apart from the values remembered,
+// and kept when these are saved.
+func TestStoreOptions(t *testing.T) {
+	t.Parallel()
+
+	s := newTestStore(t)
+	if got, err := s.Options(); len(got) != 0 || err != nil {
+		t.Errorf("Options() without a file = %v, %v, want none", got, err)
+	}
+
+	writeFile(t, s.configPath(), `{"words": "1000it", "theme": "nord", "t": 30, "showwpm": true, "glide": 150}`)
+	want := map[string]interface{}{"words": "1000it", "t": json.Number("30"), "showwpm": true}
+	if got, err := s.Options(); err != nil || !reflect.DeepEqual(got, want) {
+		t.Errorf("Options() = %v, %v, want %v", got, err, want)
+	}
+
+	if err := s.SaveConfig(Config{Theme: "dracula"}); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := s.Options(); err != nil || !reflect.DeepEqual(got, want) {
+		t.Errorf("Options() after saving = %v, %v, want %v", got, err, want)
+	}
+	if cfg, err := s.Config(); err != nil || cfg != (Config{Theme: "dracula"}) {
+		t.Errorf("Config() = %+v, %v, want only the theme saved", cfg, err)
+	}
+}
+
+// What the user wrote is not formatted again needlessly.
+func TestStoreSaveUnchangedConfig(t *testing.T) {
+	t.Parallel()
+
+	s := newTestStore(t)
+	const content = "{ \"t\": 30,\n\"theme\": \"nord\" }"
+	writeFile(t, s.configPath(), content)
+
+	if err := s.SaveConfig(Config{Theme: "nord"}); err != nil {
+		t.Fatal(err)
+	}
+	if b, err := os.ReadFile(s.configPath()); err != nil || string(b) != content {
+		t.Errorf("configuration = %q, %v, want it left as it was", b, err)
+	}
+}
+
+// A configuration which can't be read is reported, and never replaced.
+func TestStoreInvalidConfig(t *testing.T) {
+	t.Parallel()
+
+	for _, content := range []string{"", `{"t": 30`, `[]`} {
+		s := newTestStore(t)
+		writeFile(t, s.configPath(), content)
+
+		if _, err := s.Options(); err == nil || !strings.HasPrefix(err.Error(), "could not read the configuration in "+s.configPath()+": ") {
+			t.Errorf("Options() of %q: %v, want an error", content, err)
+		}
+		if err := s.SaveConfig(Config{Theme: "nord"}); err == nil {
+			t.Errorf("%q was replaced", content)
+		}
+		if b, _ := os.ReadFile(s.configPath()); string(b) != content {
+			t.Errorf("configuration = %q, want %q left as it was", b, content)
+		}
+	}
+
+	s := newTestStore(t)
+	writeFile(t, s.configPath(), `{"theme": 5}`)
+	if _, err := s.Options(); err == nil {
+		t.Error("no error for a theme which isn't a string")
+	}
+
+	s = newTestStore(t)
+	writeFile(t, s.configPath(), "null")
+	if err := s.SaveConfig(Config{Theme: "nord"}); err != nil {
+		t.Errorf("saving over null: %v", err)
 	}
 }
 

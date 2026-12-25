@@ -307,6 +307,29 @@ curl -LsS https://raw.githubusercontent.com/alexmarchi28/tt/master/cmd/tt/tt.go 
 
 Modify to taste.
 
+# CONFIGURATION
+
+  The defaults of the options below can be set in ~/.config/tt/config.json, by
+  the name of their flag:
+
+    {
+      "words": "1000it",
+      "t": 30,
+      "showwpm": true,
+      "layout": "it"
+    }
+
+  words, n, g, punct, numbers, focus, t, pace, noskip, nobackspace, blind,
+  showwpm, showaccuracy, w, bold, notheme, notransparent, blockcursor, nosmooth,
+  nohighlight, highlight1, highlight2 and layout, besides theme and glide which
+  tt updates itself.
+
+  The options given on the command line come first: -showwpm=false disables an
+  option enabled in the file, and -t -1 a time limit. The time limit of the file
+  only applies to the tests made of words, unless -n or -g is given. Its word
+  list is also that of -adaptive. A pace of best or avg shows no pacer until
+  there is a saved result of the same kind of test.
+
 # PATHS
 
   Some options like **-words** and **-theme** accept a path. If the given path does
@@ -318,7 +341,7 @@ Modify to taste.
   /etc/tt/words\
   /etc/tt/themes
 
-  The last selected theme and duration of -glide are stored in:
+  The last selected theme and duration of -glide are stored in the configuration:
 
   ~/.config/tt/config.json
 

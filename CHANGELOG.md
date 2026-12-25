@@ -6,6 +6,13 @@ New:
    seconds.
  - In the report, enter moves on to the next test and r starts the same test
    again. The keys are shown below the report.
+ - The defaults of most options, e.g. the word list, the time limit or the
+   keyboard layout, can be set in ~/.config/tt/config.json by the name of their
+   flag.
+
+Changed:
+ - A configuration which can't be read, or with unknown options, is reported as
+   an error rather than ignored and replaced.
 
 Fixed:
  - A long list of mistakes no longer pushes the report out of the screen: it is

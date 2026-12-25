@@ -95,3 +95,8 @@ Misc
 
 Version
     -v                  Print the current version.
+
+Configuration
+
+    The defaults of most options can be set in ~/.config/tt/config.json, e.g.
+    {"words": "1000it", "t": 30, "showwpm": true}, see the man page.

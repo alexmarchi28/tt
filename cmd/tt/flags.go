@@ -255,4 +255,9 @@ var flagSections = []flagSection{
 				func(v *flagValues) *bool { return &v.version }),
 		},
 	},
+	{
+		title: "Configuration",
+		note: "The defaults of most options can be set in ~/.config/tt/config.json, e.g.\n" +
+			"{\"words\": \"1000it\", \"t\": 30, \"showwpm\": true}, see the man page.",
+	},
 }

@@ -206,7 +206,7 @@ func TestResolveGroups(t *testing.T) {
 		t.Errorf("display = %+v, want %+v", s.display, wantDisplay)
 	}
 
-	wantRules := ruleSettings{timeout: 30 * time.Second, noSkip: true, noBackspace: true, blind: true, paceTarget: "best"}
+	wantRules := ruleSettings{timeout: 30 * time.Second, noSkip: true, noBackspace: true, blind: true, paceTarget: "best", paceGiven: true}
 	if s.rules != wantRules {
 		t.Errorf("rules = %+v, want %+v", s.rules, wantRules)
 	}
