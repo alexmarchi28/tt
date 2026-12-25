@@ -205,8 +205,8 @@ const (
 // recentPaceResults is the number of latest results averaged by -pace avg.
 const recentPaceResults = 10
 
-// Pace returns the speed of the pacer set by target (paceBest or
-// paceAverage) from the saved results of the given kind of test.
+// Pace returns the speed of the pacer set by target (PaceBest or
+// PaceAverage) from the saved results of the given kind of test.
 func Pace(target string, results []history.Result, kind history.Kind) (int, error) {
 	results = ofKind(results, kind)
 	if len(results) == 0 {

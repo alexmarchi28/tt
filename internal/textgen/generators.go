@@ -252,26 +252,9 @@ func addNumbers(rng *rand.Rand, words []string) []string {
 }
 
 func generateQuoteTest(rng *rand.Rand, res Resources, name string) (func() []Segment, error) {
-	var quotes []Segment
-
-	if b, err := res.Read("quotes", name); errors.Is(err, resource.ErrNotFound) {
-		return nil, fmt.Errorf("%s does not appear to be a valid quote file, see '-list quotes' for a list of builtin quotes", name)
-	} else if err != nil {
+	quotes, err := loadQuotes(res, name)
+	if err != nil {
 		return nil, err
-	} else if err := json.Unmarshal(b, &quotes); err != nil {
-		return nil, fmt.Errorf("improperly formatted quote file: %v", err)
-	}
-
-	var withText []Segment
-	for _, q := range quotes {
-		if strings.TrimSpace(q.Text) != "" {
-			withText = append(withText, q)
-		}
-	}
-	quotes = withText
-
-	if len(quotes) == 0 {
-		return nil, fmt.Errorf("%s does not contain any quotes", name)
 	}
 
 	return func() []Segment {
@@ -279,6 +262,35 @@ func generateQuoteTest(rng *rand.Rand, res Resources, name string) (func() []Seg
 	}, nil
 }
 
+// loadQuotes returns the quotes of the named quote file, without the blank
+// ones.
+func loadQuotes(res Resources, name string) ([]Segment, error) {
+	b, err := res.Read("quotes", name)
+	if errors.Is(err, resource.ErrNotFound) {
+		return nil, fmt.Errorf("%s does not appear to be a valid quote file, see '-list quotes' for a list of builtin quotes", name)
+	} else if err != nil {
+		return nil, err
+	}
+
+	var all []Segment
+	if err := json.Unmarshal(b, &all); err != nil {
+		return nil, fmt.Errorf("improperly formatted quote file: %v", err)
+	}
+
+	var quotes []Segment
+	for _, q := range all {
+		if strings.TrimSpace(q.Text) != "" {
+			quotes = append(quotes, q)
+		}
+	}
+	if len(quotes) == 0 {
+		return nil, fmt.Errorf("%s does not contain any quotes", name)
+	}
+
+	return quotes, nil
+}
+
+// generateTestFromData makes tests of the paragraphs of data, see Text.
 func generateTestFromData(data []byte, raw bool, split bool) (func() []Segment, error) {
 	paragraphs := getParagraphs(string(data))
 	if len(paragraphs) == 0 {
@@ -286,28 +298,25 @@ func generateTestFromData(data []byte, raw bool, split bool) (func() []Segment, 
 	}
 
 	if raw {
-		return func() []Segment { return []Segment{{string(data), ""}} }, nil
-	} else if split {
-		i := 0
-
-		return func() []Segment {
-			if i < len(paragraphs) {
-				p := paragraphs[i]
-				i++
-				return []Segment{{p, ""}}
-			} else {
-				return nil
-			}
-		}, nil
-	} else {
-		return func() []Segment {
-			var segments []Segment
-
-			for _, p := range paragraphs {
-				segments = append(segments, Segment{p, ""})
-			}
-
-			return segments
-		}, nil
+		return func() []Segment { return []Segment{{Text: string(data)}} }, nil
 	}
+
+	segments := make([]Segment, len(paragraphs))
+	for i, p := range paragraphs {
+		segments[i].Text = p
+	}
+
+	if !split {
+		return func() []Segment { return segments }, nil
+	}
+
+	next := 0
+	return func() []Segment {
+		if next == len(segments) {
+			return nil
+		}
+
+		next++
+		return segments[next-1 : next]
+	}, nil
 }

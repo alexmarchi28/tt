@@ -48,7 +48,7 @@ type ParagraphStore interface {
 // Source produces the successive tests of a session, each made of one or
 // more segments.
 type Source interface {
-	// Next returns the Next test, or io.EOF once there are no more.
+	// Next returns the next test, or io.EOF once there are no more.
 	Next() ([]Segment, error)
 }
 

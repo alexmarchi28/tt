@@ -79,7 +79,7 @@ func towardsAverage(recent float64, n int, average float64) float64 {
 	return (recent*float64(n) + average*priorKeystrokes) / float64(n+priorKeystrokes)
 }
 
-// of returns the weakness of a pair of lower case letters, the average one if
+// Of returns the weakness of a pair of lower case letters, the average one if
 // it isn't rated.
 func (w Weaknesses) Of(pair string) float64 {
 	if v, ok := w[pair]; ok {
@@ -89,7 +89,7 @@ func (w Weaknesses) Of(pair string) float64 {
 	return AverageWeakness
 }
 
-// word returns the weakness of the weakest pair of letters of word, so that
+// Word returns the weakness of the weakest pair of letters of word, so that
 // weak pairs aren't diluted in long words.
 func (w Weaknesses) Word(word string) float64 {
 	pairs := LetterPairs(word)
@@ -105,7 +105,7 @@ func (w Weaknesses) Word(word string) float64 {
 	return weakest
 }
 
-// focus returns up to n of the pairs weaker than average, those costing the
+// Focus returns up to n of the pairs weaker than average, those costing the
 // most time first: the weakest and most frequent ones, given the share of
 // each pair among the pairs typed.
 func (w Weaknesses) Focus(n int, frequency map[string]float64) []string {
