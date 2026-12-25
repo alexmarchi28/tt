@@ -274,9 +274,7 @@ func TestShowReport(t *testing.T) {
 
 	// The help of the keys is 49 characters long.
 	waitForScreenText(t, sim, "Enter: next test   r: same test again   C-c: quit", true)
-	if line := screenLine(sim, 3); line != strings.Repeat(" ", 5)+"WPM: 50" {
-		t.Errorf("report line = %q, want it centered", line)
-	}
+	waitFor(t, sim, func() bool { return screenLine(sim, 3) == strings.Repeat(" ", 5)+"WPM: 50" })
 
 	// Too low for the help.
 	resizeScreen(t, sim, 20, 2)
