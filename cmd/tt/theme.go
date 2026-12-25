@@ -110,25 +110,6 @@ func newTcellColor(s string) (tcell.Color, error) {
 	return tcell.NewHexColor(int32(rgb)), nil
 }
 
-// loadRememberedTheme returns the theme selected last, if it is still valid.
-func loadRememberedTheme(st configStore, res resourceReader, disableTransparentBg bool) string {
-	cfg, err := st.Config()
-	if err != nil {
-		return ""
-	}
-
-	themeName := strings.TrimSpace(cfg.Theme)
-	if themeName == "" {
-		return ""
-	}
-
-	if _, err := loadTheme(res, themeName, disableTransparentBg); err != nil {
-		return ""
-	}
-
-	return themeName
-}
-
 // themeCycler steps through the available themes, skipping invalid ones.
 type themeCycler struct {
 	res      resourceReader

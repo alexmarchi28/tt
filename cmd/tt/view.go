@@ -2,7 +2,6 @@ package main
 
 import (
 	"fmt"
-	"io"
 	"math"
 	"strconv"
 	"time"
@@ -53,7 +52,7 @@ type view struct {
 	scr   tcell.Screen
 	opts  viewOptions
 	caret *caret // Shown rather than the cursor of the terminal, nil for none.
-	top   int    // Lines scrolled out in the last frame.
+	top   int    // Lines scrolled out in the last frame with a caret.
 
 	defaultStyle        tcell.Style
 	correctStyle        tcell.Style
@@ -139,14 +138,7 @@ func (v *view) draw(f frame) {
 		v.scr.HideCursor()
 	}
 
-	aw, ah := calcStringDimensions(f.attribution)
-	drawString(v.scr, f.x+f.nc-aw, f.y+f.nr+1, f.attribution, v.defaultStyle)
-
-	if f.timed {
-		drawString(v.scr, f.x+f.nc/2, f.y+f.nr+ah+1, "      ", v.defaultStyle)
-		drawString(v.scr, f.x+f.nc/2, f.y+f.nr+ah+1, strconv.Itoa(int(f.timeLeft/time.Second)+1), v.defaultStyle)
-	}
-
+	v.drawFooter(f)
 	if f.stats != nil {
 		v.drawLiveStats(f.x+f.nc/2-4, f.y-2, *f.stats)
 	}
@@ -160,15 +152,38 @@ func (v *view) draw(f frame) {
 	//Potentially inefficient, but seems to be good enough
 	v.scr.Show()
 
-	if cx < 0 || cx >= sw || cy < 0 || cy >= sh {
+	v.moveCaret(cx, cy, f.top)
+}
+
+// moveCaret moves the caret, if there is one, to a cell of the frame shown,
+// whose text has top lines scrolled out. Cells out of the screen hide it.
+func (v *view) moveCaret(x, y, top int) {
+	if v.caret == nil {
+		return
+	}
+
+	if sw, sh := v.scr.Size(); x < 0 || x >= sw || y < 0 || y >= sh {
 		v.removeCaret()
-	} else if v.caret != nil {
-		if f.top != v.top { //The cursor is on another line, although not on the screen.
+	} else {
+		if top != v.top { //The cursor is on another line, although not on the screen.
 			v.caret.jump()
 		}
-		v.caret.show(cx, cy, v.caretColor)
+		v.caret.show(x, y, v.caretColor)
 	}
-	v.top = f.top
+	v.top = top
+}
+
+// drawFooter draws the attribution of the text and the time left below it.
+func (v *view) drawFooter(f frame) {
+	y := f.y + f.nr + 1
+	aw, ah := calcStringDimensions(f.attribution)
+	drawString(v.scr, f.x+f.nc-aw, y, f.attribution, v.defaultStyle)
+
+	if f.timed {
+		x := f.x + f.nc/2
+		drawString(v.scr, x, y+ah, "      ", v.defaultStyle)
+		drawString(v.scr, x, y+ah, strconv.Itoa(int(f.timeLeft/time.Second)+1), v.defaultStyle)
+	}
 }
 
 // clearText erases the text and the line above it, whose lines change when
@@ -361,38 +376,3 @@ func (v *view) drawHelp(help []string, sw, sh int) {
 		}
 	}
 }
-
-// cursorShaper sets the shape of the terminal cursor while typing.
-type cursorShaper interface {
-	typing()  // Uses the cursor shape of typing.
-	restore() // Restores the cursor shape.
-}
-
-// typingCursor returns the cursor shown on tty while typing: a caret gliding
-// between the characters if d asks for it and tty can show it, or else a bar.
-func typingCursor(tty terminal, d displaySettings, now func() time.Time) cursorShaper {
-	if d.smoothCursor {
-		if c, ok := newCaret(tty, d.glide, now); ok {
-			return c
-		}
-	}
-
-	return ttyCursor{tty}
-}
-
-// ttyCursor shows a bar cursor while typing by writing escape sequences to
-// the terminal.
-type ttyCursor struct{ tty io.Writer }
-
-func (c ttyCursor) typing() { _, _ = io.WriteString(c.tty, "\033[5 q") }
-
-// restore assumes the original cursor shape was a block (the one true cursor
-// shape), there doesn't appear to be a good way to save/restore the shape if
-// the user has changed it from the otcs.
-func (c ttyCursor) restore() { _, _ = io.WriteString(c.tty, "\033[2 q") }
-
-// keptCursor leaves the cursor shape as it is.
-type keptCursor struct{}
-
-func (keptCursor) typing()  {}
-func (keptCursor) restore() {}

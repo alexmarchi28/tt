@@ -12,6 +12,18 @@ import (
 	"github.com/alexmarchi28/tt/internal/textgen"
 )
 
+// defaultWordList is the word list of word tests unless -words is given.
+const defaultWordList = "1000en"
+
+// scrolledLines is the number of lines shown at once by the timed tests made of
+// words, which have more words than fit on the screen. The words of a group of
+// the default size take about as many.
+const scrolledLines = 4
+
+// fastestCpm is a speed beyond the reach of any typist (500 wpm), at which
+// timed word tests still don't run out of words.
+const fastestCpm = 2500
+
 // settings is the configuration of tt resolved once from the command line
 // options: what to run and, for typing tests, a group of settings for each
 // component they concern.
@@ -67,7 +79,7 @@ type ruleSettings struct {
 	noBackspace bool
 	blind       bool
 	pace        int    // 0 for no pacer.
-	paceTarget  string // -pace best or avg, see paceFromResults.
+	paceTarget  string // -pace best or avg, see stats.Pace.
 }
 
 // outputSettings say what is shown and printed once the tests are done.
@@ -98,23 +110,13 @@ func resolve(o options, stdinIsTerminal bool) (settings, error) {
 	if _, err := stats.KeyboardLayout(o.layout); err != nil {
 		return settings{}, err
 	}
-	if o.csv && o.json {
-		return settings{}, notTogether([]string{"-csv", "-json"})
-	}
-	for _, name := range []string{"nosmooth", "blockcursor", "notheme"} { //The cursor doesn't glide with these.
-		if o.given["glide"] && o.given[name] {
-			return settings{}, notTogether([]string{"-glide", "-" + name})
-		}
+	if err := checkConflicts(o); err != nil {
+		return settings{}, err
 	}
 
 	source, err := resolveSource(o, stdinIsTerminal)
 	if err != nil {
 		return settings{}, err
-	}
-
-	maxLines := 0
-	if source.kind.MadeOfWords() && o.timeout != -1 {
-		maxLines = scrolledLines
 	}
 
 	return settings{
@@ -123,25 +125,7 @@ func resolve(o options, stdinIsTerminal bool) (settings, error) {
 		layout:  o.layout,
 		export:  o.export,
 		source:  source,
-		display: displaySettings{
-			theme:            o.themeName,
-			themeExplicit:    o.given["theme"],
-			noTheme:          o.noTheme,
-			opaqueBg:         o.opaqueBg,
-			bold:             o.bold,
-			highlightCurrent: !(o.noHighlightCurrent || o.noHighlight),
-			highlightNext:    !(o.noHighlightNext || o.noHighlight),
-			blockCursor:      o.blockCursor,
-			smoothCursor:     !(o.noSmooth || o.blockCursor || o.noTheme), //The caret has a colour of the theme.
-			glide:            o.glide,
-			glideExplicit:    o.given["glide"],
-			showWpm:          o.showWpm,
-			showAccuracy:     o.showAccuracy,
-			maxLineLen:       o.maxLineLen,
-			maxLines:         maxLines,
-			smoothScroll:     !(o.noSmooth || o.noTheme), //Lines fade between the colours of the theme.
-			reflow:           !o.raw,
-		},
+		display: resolveDisplay(o, source.kind),
 		rules: ruleSettings{
 			timeout:     o.timeout,
 			noSkip:      o.noSkip,
@@ -152,6 +136,50 @@ func resolve(o options, stdinIsTerminal bool) (settings, error) {
 		},
 		output: outputSettings{noReport: o.noReport, oneShot: o.oneShot, format: outputFormat(o)},
 	}, nil
+}
+
+// checkConflicts checks that no flags contradicting each other were given. The
+// commands and the modes of tests are checked where they are resolved.
+func checkConflicts(o options) error {
+	if o.csv && o.json {
+		return notTogether([]string{"-csv", "-json"})
+	}
+
+	for _, name := range []string{"nosmooth", "blockcursor", "notheme"} { //The cursor doesn't glide with these.
+		if o.given["glide"] && o.given[name] {
+			return notTogether([]string{"-glide", "-" + name})
+		}
+	}
+
+	return nil
+}
+
+// resolveDisplay resolves how the tests of the given kind are shown.
+func resolveDisplay(o options, kind history.Kind) displaySettings {
+	maxLines := 0
+	if kind.MadeOfWords() && o.timeout != -1 {
+		maxLines = scrolledLines
+	}
+
+	return displaySettings{
+		theme:            o.themeName,
+		themeExplicit:    o.given["theme"],
+		noTheme:          o.noTheme,
+		opaqueBg:         o.opaqueBg,
+		bold:             o.bold,
+		highlightCurrent: !(o.noHighlightCurrent || o.noHighlight),
+		highlightNext:    !(o.noHighlightNext || o.noHighlight),
+		blockCursor:      o.blockCursor,
+		smoothCursor:     !(o.noSmooth || o.blockCursor || o.noTheme), //The caret has a colour of the theme.
+		glide:            o.glide,
+		glideExplicit:    o.given["glide"],
+		showWpm:          o.showWpm,
+		showAccuracy:     o.showAccuracy,
+		maxLineLen:       o.maxLineLen,
+		maxLines:         maxLines,
+		smoothScroll:     !(o.noSmooth || o.noTheme), //Lines fade between the colours of the theme.
+		reflow:           !o.raw,
+	}
 }
 
 // requestedCommand returns the command requested, nil for typing tests.
@@ -293,15 +321,3 @@ func withVariant(k history.Kind, opts options) history.Kind {
 
 	return k
 }
-
-// defaultWordList is the word list of word tests unless -words is given.
-const defaultWordList = "1000en"
-
-// scrolledLines is the number of lines shown at once by the timed tests made of
-// words, which have more words than fit on the screen. The words of a group of
-// the default size take about as many.
-const scrolledLines = 4
-
-// fastestCpm is a speed beyond the reach of any typist (500 wpm), at which
-// timed word tests still don't run out of words.
-const fastestCpm = 2500

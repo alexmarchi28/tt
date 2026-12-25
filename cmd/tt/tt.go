@@ -164,14 +164,7 @@ func exportCommand(s settings, env environment, deps dependencies) error {
 func runTests(s settings, env environment, deps dependencies) (int, error) {
 	st, res := deps.store, deps.resources
 
-	if !s.display.noTheme && !s.display.themeExplicit {
-		if rememberedTheme := loadRememberedTheme(st, res, s.display.opaqueBg); rememberedTheme != "" {
-			s.display.theme = rememberedTheme
-		}
-	}
-	if !s.display.glideExplicit {
-		s.display.glide = loadRememberedGlide(st)
-	}
+	s.display = withRemembered(s.display, st, res)
 
 	//Checked before typing a test whose result could not be saved.
 	stored, err := st.Results()
@@ -193,14 +186,8 @@ func runTests(s settings, env environment, deps dependencies) (int, error) {
 		}
 	}
 
-	cursor := cursorShaper(keptCursor{})
-	if !s.display.blockCursor && env.openTTY != nil {
-		//Fails on windows, where tt is still mostly usable via tcell.
-		if tty, err := env.openTTY(); err == nil {
-			defer func() { _ = tty.Close() }()
-			cursor = typingCursor(tty, s.display, env.now)
-		}
-	}
+	cursor, closeCursor := openCursor(env, s.display)
+	defer closeCursor()
 
 	scr, err := env.newScreen(!s.display.noTheme)
 	if err != nil {
@@ -231,4 +218,19 @@ func runTests(s settings, env environment, deps dependencies) (int, error) {
 	}
 
 	return rc, runErr
+}
+
+// openCursor returns the cursor shown while typing, and a function to call once
+// it is no longer used.
+func openCursor(env environment, d displaySettings) (c cursorShaper, closeCursor func()) {
+	if d.blockCursor || env.openTTY == nil {
+		return keptCursor{}, func() {}
+	}
+
+	tty, err := env.openTTY()
+	if err != nil { //As on windows, where tt is still mostly usable via tcell.
+		return keptCursor{}, func() {}
+	}
+
+	return typingCursor(tty, d, env.now), func() { _ = tty.Close() }
 }
