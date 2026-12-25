@@ -7,7 +7,6 @@ import (
 
 	"github.com/alexmarchi28/tt/internal/history"
 	"github.com/alexmarchi28/tt/internal/stats"
-	"github.com/alexmarchi28/tt/internal/store"
 	"github.com/alexmarchi28/tt/internal/textgen"
 	"github.com/gdamore/tcell"
 )
@@ -43,7 +42,14 @@ type app struct {
 }
 
 func newApp(scr tcell.Screen, s settings, deps appDeps) (*app, error) {
-	a := &app{rules: s.rules, output: s.output, kind: s.source.kind, store: deps.store, now: deps.now, glide: s.display.glide}
+	a := &app{
+		rules:  s.rules,
+		output: s.output,
+		kind:   s.source.kind,
+		store:  deps.store,
+		now:    deps.now,
+		glide:  s.display.glide,
+	}
 	res, display := deps.resources, s.display
 
 	opts := []typerOption{
@@ -214,10 +220,5 @@ func (a *app) saveConfig() error {
 		return nil
 	}
 
-	cfg := store.Config{Theme: a.theme}
-	if a.glide != defaultGlide {
-		cfg.Glide = int(a.glide / time.Millisecond)
-	}
-
-	return a.store.SaveConfig(cfg)
+	return a.store.SaveConfig(newConfig(a.theme, a.glide))
 }

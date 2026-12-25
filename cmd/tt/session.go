@@ -1,7 +1,6 @@
 package main
 
 import (
-	"sort"
 	"time"
 
 	"github.com/alexmarchi28/tt/internal/typing"
@@ -12,10 +11,6 @@ type typingRules struct {
 	noSkip      bool // Space is typed like any character, rather than skipping the current word.
 	noBackspace bool // Typed characters can't be deleted.
 }
-
-// scrollFade is how long the lines scrolled in and out of the text shown take
-// to fade.
-const scrollFade = 180 * time.Millisecond
 
 // sessionDeps are what a session is typed with.
 type sessionDeps struct {
@@ -41,9 +36,7 @@ type session struct {
 	x, y   int // Position of the text.
 	nc, nr int // Size of the text shown.
 
-	lines      []int     // Position in the text of the start of each line.
-	top        int       // First line shown.
-	scrolledAt time.Time // When the text was last scrolled by typing, zero if it wasn't.
+	lines lineWindow // The lines of the text shown.
 }
 
 func newSession(text, attribution string, timeLimit time.Duration, sw, sh int, deps sessionDeps) *session {
@@ -75,13 +68,6 @@ func (s *session) layout(text string) string {
 func (s *session) place() {
 	text := s.state.Text()
 
-	s.lines = []int{0}
-	for i, r := range text {
-		if r == '\n' {
-			s.lines = append(s.lines, i+1)
-		}
-	}
-
 	s.nc, s.nr = calcStringDimensions(string(text))
 	if s.maxLines > 0 {
 		s.nr = clamp(s.nr, 1, clamp(s.sh, 1, s.maxLines))
@@ -89,63 +75,7 @@ func (s *session) place() {
 	s.x = (s.sw - s.nc) / 2
 	s.y = (s.sh - s.nr) / 2
 
-	s.top, s.scrolledAt = 0, time.Time{}
-	s.top = s.nextTop()
-}
-
-// nextTop returns the first line to show for the cursor to be on the screen,
-// along with the line following it. The lines shown stay the same as long as
-// possible.
-func (s *session) nextTop() int {
-	line := sort.SearchInts(s.lines, s.state.Cursor()+1) - 1
-
-	top := s.top
-	if last := top + s.nr - 1; line >= last {
-		top += line - last + 1
-	}
-
-	if top > line {
-		top = line
-	}
-
-	return clamp(top, 0, len(s.lines)-s.nr)
-}
-
-// scroll scrolls the text after the cursor moved.
-func (s *session) scroll() {
-	top := s.nextTop()
-	if top > s.top {
-		s.scrolledAt = s.now()
-	} else if top < s.top {
-		s.scrolledAt = time.Time{} //Lines only fade upwards.
-	}
-
-	s.top = top
-}
-
-// scrollLeft returns the part of the last scroll which is still to be shown,
-// from 1 when it starts to 0 once it is over.
-func (s *session) scrollLeft() float64 {
-	if !s.smoothScroll || s.scrolledAt.IsZero() {
-		return 0
-	}
-
-	elapsed := s.now().Sub(s.scrolledAt)
-	if elapsed >= scrollFade {
-		return 0
-	}
-
-	return 1 - float64(elapsed)/float64(scrollFade)
-}
-
-// lineRange returns the positions of the start and of the end of n lines of
-// the text, without the last line break.
-func (s *session) lineRange(first, n int) (start, end int) {
-	if n > 0 && first+n < len(s.lines) {
-		return s.lines[first], s.lines[first+n] - 1
-	}
-
-	return s.lines[first], len(s.state.Text())
+	s.lines = newLineWindow(text, s.nr, s.state.Cursor())
 }
 
 // resize lays out the text again for a screen of the given size, keeping
@@ -189,14 +119,23 @@ func (s *session) duration() time.Duration {
 	return s.elapsed()
 }
 
+// result returns the measures of the typing so far.
 func (s *session) result() testResult {
+	r := s.liveStats()
+	r.mistakes = s.state.Mistakes()
+	r.keystrokes = s.state.Keystrokes()
+
+	return r
+}
+
+// liveStats returns the part of the result shown while typing, without the
+// mistakes and the keystrokes.
+func (s *session) liveStats() testResult {
 	return testResult{
 		duration:     s.duration(),
 		correctChars: s.state.CorrectChars(),
 		correctKeys:  s.state.CorrectKeys(),
 		wrongKeys:    s.state.WrongKeys(),
-		mistakes:     s.state.Mistakes(),
-		keystrokes:   s.state.Keystrokes(),
 	}
 }
 
@@ -205,7 +144,7 @@ func (s *session) typeRune(r rune) bool {
 	if !s.state.Done() {
 		s.startTimer()
 		s.state.Type(r, !s.rules.noSkip, s.elapsed())
-		s.scroll()
+		s.lines.follow(s.state.Cursor(), s.now())
 	}
 
 	return s.state.Done()
@@ -224,19 +163,19 @@ func (s *session) correct(word bool) {
 	} else {
 		s.state.Backspace()
 	}
-	s.scroll()
+	s.lines.follow(s.state.Cursor(), s.now())
 }
 
 // frame returns what the screen shows of the session.
 func (s *session) frame() frame {
 	text, typed := s.state.Text(), s.state.Typed()
-	start, end := s.lineRange(s.top, s.nr)
+	start, end := s.lines.shown()
 
 	f := frame{
 		text:        text[start:end],
 		typed:       typed[start:end],
 		idx:         s.state.Cursor() - start,
-		top:         s.top,
+		top:         s.lines.top,
 		x:           s.x,
 		y:           s.y,
 		nc:          s.nc,
@@ -245,9 +184,11 @@ func (s *session) frame() frame {
 		attribution: s.attribution,
 	}
 
-	if left := s.scrollLeft(); left > 0 {
-		start, end := s.lineRange(s.top-1, 1)
-		f.scroll, f.above, f.aboveTyped = left, text[start:end], typed[start:end]
+	if s.smoothScroll {
+		if left := s.lines.fadeLeft(s.now()); left > 0 {
+			start, end := s.lines.above()
+			f.scroll, f.above, f.aboveTyped = left, text[start:end], typed[start:end]
+		}
 	}
 
 	if s.started() {
@@ -260,13 +201,8 @@ func (s *session) frame() frame {
 			f.timed, f.timeLeft = true, s.timeLimit-s.elapsed()
 		}
 
-		//Only what the live statistics need, see view.drawLiveStats.
-		f.stats = &testResult{
-			duration:     s.duration(),
-			correctChars: s.state.CorrectChars(),
-			correctKeys:  s.state.CorrectKeys(),
-			wrongKeys:    s.state.WrongKeys(),
-		}
+		stats := s.liveStats()
+		f.stats = &stats
 	}
 
 	return f

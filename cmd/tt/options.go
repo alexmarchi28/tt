@@ -18,7 +18,7 @@ type options struct {
 	timeout        time.Duration // -1 for no time limit.
 	pace           int           // 0 for no pacer.
 	focus          int           // Percentage of the words of -adaptive with the pairs practiced.
-	paceTarget     string        // -pace best or avg, see paceFromResults.
+	paceTarget     string        // -pace best or avg, see stats.Pace.
 	glide          time.Duration // How long the cursor takes to reach another character.
 
 	listType  string

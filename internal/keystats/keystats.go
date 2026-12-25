@@ -68,7 +68,7 @@ func New() Stats {
 	return Stats{map[string]Stat{}, map[string]Stat{}}
 }
 
-// add updates the statistics with the keystrokes of a test. A pair is only
+// Add updates the statistics with the keystrokes of a test. A pair is only
 // counted after a correct keystroke, and the latency of a keystroke only if
 // both it and the previous one are correct.
 func (ks Stats) Add(strokes []typing.Keystroke) {

@@ -152,32 +152,6 @@ func (t *typer) statusMessageActive() string {
 	return t.statusMessage
 }
 
-// testResult measures the typing of a test.
-type testResult struct {
-	duration     time.Duration
-	correctChars int // Correctly typed characters, used for the speed.
-	correctKeys  int // Correct keystrokes, used for the accuracy.
-	wrongKeys    int // Wrong keystrokes, used for the accuracy.
-	mistakes     []typing.Mistake
-	keystrokes   []typing.Keystroke // Segments are separated by a break.
-}
-
-func (r testResult) cpm() int {
-	if r.duration <= 0 {
-		return 0
-	}
-
-	return int(float64(r.correctChars) / (float64(r.duration) / 60e9))
-}
-
-func (r testResult) wpm() int {
-	return r.cpm() / 5
-}
-
-func (r testResult) accuracy() float64 {
-	return calcAccuracy(r.correctKeys, r.wrongKeys)
-}
-
 // Start runs a test made of the given segments and returns how it ended
 // along with the typing of the segments typed. A timeout of -1 disables the
 // time limit.
@@ -188,29 +162,24 @@ func (t *typer) Start(text []textgen.Segment, timeout time.Duration) (o outcome,
 		var r testResult
 		o, r = t.start(s.Text, timeLeft, i > 0, s.Attribution)
 
-		res.duration += r.duration
-		res.correctChars += r.correctChars
-		res.correctKeys += r.correctKeys
-		res.wrongKeys += r.wrongKeys
-		res.mistakes = append(res.mistakes, r.mistakes...)
 		if i > 0 {
 			res.keystrokes = append(res.keystrokes, typing.Keystroke{})
 		}
-		res.keystrokes = append(res.keystrokes, r.keystrokes...)
+		res.add(r)
+
+		if o != outcomeComplete {
+			break
+		}
 
 		if timeout != -1 {
 			timeLeft -= r.duration
 			if timeLeft <= 0 {
-				return
+				break
 			}
-		}
-
-		if o != outcomeComplete {
-			return
 		}
 	}
 
-	return
+	return o, res
 }
 
 // start runs the typing of a single segment. The timer starts with the first
@@ -264,30 +233,29 @@ type scrollFrame struct{ tcell.EventTime }
 // meantime. While scrolling it soon returns a scrollFrame.
 func (t *typer) nextEvent(scrolling bool) tcell.Event {
 	if scrolling {
-		//Dropped if the event queue is full, as its events draw the lines.
-		next := time.AfterFunc(scrollInterval, func() { _ = t.scr.PostEvent(&scrollFrame{}) })
-		defer next.Stop()
-	}
-
-	if t.view.caret == nil {
-		return t.scr.PollEvent()
+		defer t.postAfter(scrollInterval, &scrollFrame{})()
 	}
 
 	for {
-		var next *time.Timer
-		if t.view.caret.draw() {
-			//Dropped if the event queue is full, as its events draw the caret.
-			next = time.AfterFunc(caretInterval, func() { _ = t.scr.PostEvent(&caretFrame{}) })
+		cancel := func() {}
+		if t.view.caret != nil && t.view.caret.draw() {
+			cancel = t.postAfter(caretInterval, &caretFrame{})
 		}
 
 		ev := t.scr.PollEvent()
-		if next != nil {
-			next.Stop()
-		}
+		cancel()
 		if _, ok := ev.(*caretFrame); !ok {
 			return ev
 		}
 	}
+}
+
+// postAfter posts ev, which asks for a frame, after the given delay unless it
+// is cancelled. It is dropped if the event queue is full, as the events there
+// draw frames too.
+func (t *typer) postAfter(delay time.Duration, ev tcell.Event) (cancel func()) {
+	timer := time.AfterFunc(delay, func() { _ = t.scr.PostEvent(ev) })
+	return func() { timer.Stop() }
 }
 
 // draw draws the frame of s with the status message and help of the typer. It
@@ -396,14 +364,4 @@ func (t *typer) switchTheme(direction int) {
 	} else if themeName != "" {
 		t.showStatusMessage(fmt.Sprintf("Theme: %s", themeName), 2*time.Second)
 	}
-}
-
-// calcAccuracy returns the percentage of correct keystrokes, or 0 when
-// nothing has been typed yet.
-func calcAccuracy(correct, errors int) float64 {
-	if correct+errors == 0 {
-		return 0
-	}
-
-	return float64(correct) / float64(errors+correct) * 100
 }

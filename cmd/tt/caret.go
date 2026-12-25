@@ -57,17 +57,7 @@ func newCaret(tty terminal, glide time.Duration, now func() time.Time) (*caret, 
 	return &caret{tty: tty, glide: glide, now: now}, true
 }
 
-// loadRememberedGlide returns the duration given last to -glide, or the default
-// one if there is none or it isn't valid.
-func loadRememberedGlide(st configStore) time.Duration {
-	cfg, err := st.Config()
-	if err != nil || !validGlide(time.Duration(cfg.Glide)*time.Millisecond) {
-		return defaultGlide
-	}
-
-	return time.Duration(cfg.Glide) * time.Millisecond
-}
-
+// validGlide reports whether a glide can take d, see -glide.
 func validGlide(d time.Duration) bool {
 	return d >= time.Millisecond && d <= maxGlide
 }
@@ -100,13 +90,14 @@ func (c *caret) show(x, y int, color tcell.Color) {
 		to = 0
 	}
 
-	switch {
-	case !c.created:
+	jumps := y != c.row || !c.created
+	if !c.created {
 		c.create()
+	}
+
+	if jumps {
 		c.from, c.to, c.row, c.drawn = to, to, y, -1
-	case y != c.row:
-		c.from, c.to, c.row, c.drawn = to, to, y, -1
-	case to != c.to:
+	} else if to != c.to {
 		now := c.now()
 		c.from, _ = c.position(now)
 		c.to, c.start = to, now
