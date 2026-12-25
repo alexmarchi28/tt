@@ -9,10 +9,15 @@ New:
  - The defaults of most options, e.g. the word list, the time limit or the
    keyboard layout, can be set in ~/.config/tt/config.json by the name of their
    flag.
+ - -stats only shows the results of the tests chosen by the options given, e.g.
+   -stats -quotes en or -stats -t 30.
+ - -since only shows the results of -stats of the last days, or since a date.
 
 Changed:
  - A configuration which can't be read, or with unknown options, is reported as
    an error rather than ignored and replaced.
+ - Options such as -words and -t were ignored by -stats, and now filter it: an
+   alias with them only shows their results.
 
 Fixed:
  - A long list of mistakes no longer pushes the report out of the screen: it is

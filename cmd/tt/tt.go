@@ -160,8 +160,18 @@ func versionCommand(_ settings, env environment, _ dependencies) error {
 	return err
 }
 
-func statsCommand(_ settings, env environment, deps dependencies) error {
-	return printStats(env.stdout, deps.store, env.now())
+func statsCommand(s settings, env environment, deps dependencies) error {
+	now := env.now()
+	f := s.filter
+	if s.since != "" {
+		start, err := stats.ParseSince(s.since, now)
+		if err != nil {
+			return err
+		}
+		f.Since = start
+	}
+
+	return printStats(env.stdout, deps.store, f, now)
 }
 
 func keysCommand(s settings, env environment, deps dependencies) error {

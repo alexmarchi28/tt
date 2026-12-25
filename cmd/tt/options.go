@@ -24,6 +24,7 @@ type options struct {
 	listType  string
 	layout    string
 	export    string
+	since     string // Start of the period of -stats, see stats.ParseSince.
 	wordFile  string
 	quoteFile string
 	themeName string

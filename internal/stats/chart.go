@@ -15,26 +15,56 @@ const chartRows = 8
 // chartBlocks draw the top of a column, by eighths of a row.
 var chartBlocks = []rune(" ▁▂▃▄▅▆▇█")
 
+const (
+	maxChartColumns = 60 // Largest number of columns of the progress chart.
+	minChartWidth   = 12 // Its smallest width, leaving room for the dates below it.
+)
+
 type dayAverage struct {
-	date  time.Time
-	wpm   float64 // Average WPM of the day.
-	count int     // Number of tests, 0 if there were none.
+	date  time.Time // The day, or the first one of several.
+	wpm   float64   // Average WPM of the day.
+	count int       // Number of tests, 0 if there were none.
 }
 
-// dailyAverages returns the average WPM of each of the n days up to now,
-// oldest first. Days are those of the time zone of now.
-func dailyAverages(results []history.Result, n int, now time.Time) []dayAverage {
-	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
+// progressSpan returns the number of columns of the progress chart of the results
+// chosen by f, and the days each of them stands for: the last progressDays
+// days, or the period chosen from its first result on.
+func progressSpan(results []history.Result, f Filter, now time.Time) (n, step int) {
+	if f.Since.IsZero() {
+		return progressDays, 1
+	}
+
+	first := now
+	for _, r := range results {
+		if t := time.Unix(r.Timestamp, 0).In(now.Location()); t.Before(first) {
+			first = t
+		}
+	}
+
+	//Rounded as days may last 23 or 25 hours.
+	days := int(math.Round(startOfDay(now).Sub(startOfDay(first)).Hours()/24)) + 1
+	step = (days + maxChartColumns - 1) / maxChartColumns
+
+	return (days + step - 1) / step, step
+}
+
+// dailyAverages returns the average WPM of each of the n groups of step days up
+// to now, oldest first. Days are those of the time zone of now.
+func dailyAverages(results []history.Result, n, step int, now time.Time) []dayAverage {
+	today := startOfDay(now)
 	days := make([]dayAverage, n)
 	index := map[string]int{}
 
-	for i := range days {
-		days[i].date = today.AddDate(0, 0, i-n+1)
-		index[days[i].date.Format("2006-01-02")] = i
+	for i := 0; i < n*step; i++ {
+		date := today.AddDate(0, 0, i-n*step+1)
+		index[date.Format(dateLayout)] = i / step
+		if i%step == 0 {
+			days[i/step].date = date
+		}
 	}
 
 	for _, r := range results {
-		if i, ok := index[time.Unix(r.Timestamp, 0).In(now.Location()).Format("2006-01-02")]; ok {
+		if i, ok := index[time.Unix(r.Timestamp, 0).In(now.Location()).Format(dateLayout)]; ok {
 			days[i].wpm += float64(r.Wpm)
 			days[i].count++
 		}
@@ -60,14 +90,17 @@ func daysWithTests(days []dayAverage) int {
 	return n
 }
 
-// progressChart draws a column for each day with tests, from the first to the
-// last day.
-func progressChart(days []dayAverage) []string {
-	values := make([]float64, len(days))
-	for i, d := range days {
-		values[i] = math.NaN()
+// progressChart draws a column, width cells wide, for each day with tests, from
+// the first to the last day.
+func progressChart(days []dayAverage, width int) []string {
+	var values []float64
+	for _, d := range days {
+		v := math.NaN()
 		if d.count > 0 {
-			values[i] = d.wpm
+			v = d.wpm
+		}
+		for i := 0; i < width; i++ {
+			values = append(values, v)
 		}
 	}
 

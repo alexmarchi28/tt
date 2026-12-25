@@ -234,8 +234,13 @@ var flagSections = []flagSection{
 			boolFlag("-stats", "Print statistics about the saved results: number of\n"+
 				"tests, time spent typing, personal best, averages over\n"+
 				"time, weekly trend, a chart of the daily progress,\n"+
-				"results by kind of test and most mistyped words.",
+				"results by kind of test and most mistyped words. The\n"+
+				"options choosing the tests (e.g. -words, -quotes, -t,\n"+
+				"-punct) only show the results of these tests.",
 				func(v *flagValues) *bool { return &v.stats }),
+			stringFlag("-since DAYS|DATE", "", "Only show the results of -stats of the last days, or\n"+
+				"since a date such as 2026-01-31.",
+				func(v *flagValues) *string { return &v.since }),
 			boolFlag("-keys", "Print how accurately and quickly each key is typed on\n"+
 				"a keyboard.",
 				func(v *flagValues) *bool { return &v.keys }),

@@ -84,7 +84,11 @@ Misc
     -stats              Print statistics about the saved results: number of
                         tests, time spent typing, personal best, averages over
                         time, weekly trend, a chart of the daily progress,
-                        results by kind of test and most mistyped words.
+                        results by kind of test and most mistyped words. The
+                        options choosing the tests (e.g. -words, -quotes, -t,
+                        -punct) only show the results of these tests.
+    -since DAYS|DATE    Only show the results of -stats of the last days, or
+                        since a date such as 2026-01-31.
     -keys               Print how accurately and quickly each key is typed on
                         a keyboard.
     -layout LAYOUT      The keyboard layout used by -keys: us, uk, it, es, de,

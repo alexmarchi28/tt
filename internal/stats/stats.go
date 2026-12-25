@@ -132,9 +132,9 @@ func formatSummaryLine(label string, s summary) string {
 	return fmt.Sprintf("%-10s avg wpm %.2f, avg accuracy %.2f%% (%d tests)", label, s.wpm, s.accuracy, s.count)
 }
 
-// Format describes the saved results and mistakes as of now. There must
-// be at least one result.
-func Format(stored []history.Result, mistakes []typing.Mistake, now time.Time) string {
+// Format describes the saved results chosen by f and the mistakes as of now.
+// There must be at least one result.
+func Format(stored []history.Result, mistakes []typing.Mistake, f Filter, now time.Time) string {
 	var b strings.Builder
 	all := summarize(stored)
 	bestDate := time.Unix(all.best.Timestamp, 0).In(now.Location())
@@ -144,29 +144,51 @@ func Format(stored []history.Result, mistakes []typing.Mistake, now time.Time) s
 		tests += fmt.Sprintf(" (%s of typing)", formatTypingTime(all.duration))
 	}
 
-	best := bestDate.Format("2006-01-02")
+	best := bestDate.Format(dateLayout)
 	if all.best.Mode != "" {
 		best += ", " + all.best.Kind.String()
 	}
 
-	fmt.Fprintln(&b, "Typing stats")
+	title := "Typing stats"
+	if !f.all() {
+		title += ": " + f.String()
+	}
+
+	fmt.Fprintln(&b, title)
 	fmt.Fprintf(&b, "%-10s %s\n", "Tests", tests)
 	fmt.Fprintf(&b, "%-10s %d wpm (%s)\n", "Best", all.best.Wpm, best)
-	fmt.Fprintln(&b, formatSummaryLine("Last hour", summarize(since(stored, now.Add(-time.Hour)))))
-	fmt.Fprintln(&b, formatSummaryLine("Last day", summarize(since(stored, now.Add(-24*time.Hour)))))
-	lastWeek := summarize(since(stored, now.Add(-week)))
-	fmt.Fprintln(&b, formatSummaryLine("Last week", lastWeek))
-	fmt.Fprintln(&b, formatSummaryLine("All time", all))
+	for _, last := range []struct {
+		label    string
+		duration time.Duration
+	}{
+		{"Last hour", time.Hour},
+		{"Last day", 24 * time.Hour},
+		{"Last week", week},
+	} {
+		if f.covers(last.duration, now) {
+			fmt.Fprintln(&b, formatSummaryLine(last.label, summarize(since(stored, now.Add(-last.duration)))))
+		}
+	}
+	if f.Since.IsZero() {
+		fmt.Fprintln(&b, formatSummaryLine("All time", all))
+	} else {
+		fmt.Fprintln(&b, formatSummaryLine("Period", all))
+	}
 
+	lastWeek := summarize(since(stored, now.Add(-week)))
 	previousWeek := summarize(before(since(stored, now.Add(-2*week)), now.Add(-week)))
-	if lastWeek.count > 0 && previousWeek.count > 0 {
+	if f.covers(2*week, now) && lastWeek.count > 0 && previousWeek.count > 0 {
 		fmt.Fprintf(&b, "%-10s %+.2f wpm compared to the previous week\n", "Trend", lastWeek.wpm-previousWeek.wpm)
 	}
 
-	days := dailyAverages(stored, progressDays, now)
-	if daysWithTests(days) > 1 {
-		fmt.Fprintln(&b, "\nProgress (average wpm per day)")
-		for _, line := range progressChart(days) {
+	n, step := progressSpan(stored, f, now)
+	if days := dailyAverages(stored, n, step, now); daysWithTests(days) > 1 {
+		if step == 1 {
+			fmt.Fprintln(&b, "\nProgress (average wpm per day)")
+		} else {
+			fmt.Fprintf(&b, "\nProgress (average wpm every %d days)\n", step)
+		}
+		for _, line := range progressChart(days, (minChartWidth+n-1)/n) {
 			fmt.Fprintln(&b, line)
 		}
 	}
@@ -186,7 +208,8 @@ func Format(stored []history.Result, mistakes []typing.Mistake, now time.Time) s
 		}
 	}
 
-	if words := typing.MostMistyped(mistakes, 10); len(words) > 0 {
+	//The mistakes are saved without the test they come from.
+	if words := typing.MostMistyped(mistakes, 10); len(words) > 0 && f.all() {
 		fmt.Fprintln(&b, "\nMost mistyped words")
 		for _, w := range words {
 			fmt.Fprintf(&b, "%-10s %d\n", w.Word, w.Count)
