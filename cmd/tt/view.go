@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"io"
+	"math"
 	"strconv"
 	"time"
 
@@ -12,9 +13,16 @@ import (
 
 // frame is what the screen shows at a moment of a test, see view.draw.
 type frame struct {
-	text  []rune
+	text  []rune // The lines shown.
 	typed []rune // What was typed at each position of text, see typing.State.
 	idx   int    // Position of the cursor in text.
+	top   int    // Number of lines scrolled out above text.
+
+	//While scrolling, the line scrolled out fades out above text and the last
+	//line of text fades in.
+	scroll     float64 // Part of the fade left, from 1 to 0 when not scrolling.
+	above      []rune  // The line scrolled out.
+	aboveTyped []rune  // What was typed at each position of above.
 
 	x, y   int // Position of the text on the screen.
 	nc, nr int // Size of the text.
@@ -45,6 +53,7 @@ type view struct {
 	scr   tcell.Screen
 	opts  viewOptions
 	caret *caret // Shown rather than the cursor of the terminal, nil for none.
+	top   int    // Lines scrolled out in the last frame.
 
 	defaultStyle        tcell.Style
 	correctStyle        tcell.Style
@@ -53,6 +62,7 @@ type view struct {
 	incorrectStyle      tcell.Style
 	incorrectSpaceStyle tcell.Style
 	caretColor          tcell.Color
+	fadeColor           tcell.Color
 }
 
 func newView(scr tcell.Screen, th theme, opts viewOptions) *view {
@@ -88,6 +98,7 @@ func (v *view) setTheme(th theme) {
 	v.incorrectStyle = def.Foreground(th.errcol)
 	v.incorrectSpaceStyle = def.Background(th.errcol)
 	v.caretColor = th.hicol3 //Stands out more than hicol2 in most themes.
+	v.fadeColor = th.fadecol
 }
 
 // clear clears the screen with the background of the theme.
@@ -112,8 +123,15 @@ func (v *view) removeCaret() {
 
 func (v *view) draw(f frame) {
 	sw, sh := v.scr.Size()
+	if v.fadeColor == tcell.ColorDefault {
+		f.scroll = 0
+	}
 
 	v.clearHelpArea(f.help, sw, sh)
+	v.clearText(f)
+	if f.scroll > 0 {
+		v.drawLineAbove(f)
+	}
 	cx, cy := v.drawText(f)
 	if v.caret == nil {
 		v.scr.ShowCursor(cx, cy)
@@ -145,8 +163,63 @@ func (v *view) draw(f frame) {
 	if cx < 0 || cx >= sw || cy < 0 || cy >= sh {
 		v.removeCaret()
 	} else if v.caret != nil {
+		if f.top != v.top { //The cursor is on another line, although not on the screen.
+			v.caret.jump()
+		}
 		v.caret.show(cx, cy, v.caretColor)
 	}
+	v.top = f.top
+}
+
+// clearText erases the text and the line above it, whose lines change when
+// scrolling.
+func (v *view) clearText(f frame) {
+	for y := f.y - 1; y < f.y+f.nr; y++ {
+		for x := f.x; x < f.x+f.nc; x++ {
+			v.scr.SetContent(x, y, ' ', nil, v.defaultStyle)
+		}
+	}
+}
+
+// drawLineAbove draws the line fading out above the text.
+func (v *view) drawLineAbove(f frame) {
+	x := f.x
+	for i, r := range f.above {
+		x += drawRune(v.scr, x, f.y-1, r, v.fade(v.typedStyle(r, f.aboveTyped[i]), 1-f.scroll))
+	}
+}
+
+// typedStyle returns the style of r once typed was typed in its place.
+func (v *view) typedStyle(r, typed rune) tcell.Style {
+	switch {
+	case v.opts.blind || r == typed:
+		return v.correctStyle
+	case r == ' ' || r == '\t':
+		return v.incorrectSpaceStyle
+	default:
+		return v.incorrectStyle
+	}
+}
+
+// fade returns style with its colours faded into the background, from 0 for
+// not at all to 1.
+func (v *view) fade(style tcell.Style, amount float64) tcell.Style {
+	fg, bg, _ := style.Decompose()
+	return style.Foreground(mixColors(fg, v.fadeColor, amount)).Background(mixColors(bg, v.fadeColor, amount))
+}
+
+// mixColors returns the colour between two others, from 0 for a to 1 for b.
+// The colours of the terminal, which are unknown, are left as they are.
+func mixColors(a, b tcell.Color, amount float64) tcell.Color {
+	if a == tcell.ColorDefault || b == tcell.ColorDefault {
+		return a
+	}
+
+	mix := func(a, b int32) int32 { return a + int32(math.Round(float64(b-a)*amount)) }
+	ar, ag, ab := a.RGB()
+	br, bg, bb := b.RGB()
+
+	return tcell.NewRGBColor(mix(ar, br), mix(ag, bg), mix(ab, bb))
 }
 
 // drawText draws the text of the test, styling each character according to
@@ -176,12 +249,12 @@ func (v *view) drawText(f frame) (cursorX, cursorY int) {
 			style = v.nextWordStyle
 		case i >= f.idx:
 			style = v.defaultStyle
-		case v.opts.blind || r == f.typed[i]:
-			style = v.correctStyle
-		case r == ' ' || r == '\t':
-			style = v.incorrectSpaceStyle
 		default:
-			style = v.incorrectStyle
+			style = v.typedStyle(r, f.typed[i])
+		}
+
+		if f.scroll > 0 && cy == f.y+f.nr-1 {
+			style = v.fade(style, f.scroll)
 		}
 
 		if i == f.pace {

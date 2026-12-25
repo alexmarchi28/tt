@@ -160,6 +160,18 @@ func calcStringDimensions(s string) (nc, nr int) {
 	return
 }
 
+// clamp returns the number closest to n between low and high.
+func clamp(n, low, high int) int {
+	if n > high {
+		n = high
+	}
+	if n < low {
+		n = low
+	}
+
+	return n
+}
+
 // sortedKeys returns the keys of m in alphabetical order.
 func sortedKeys[V any](m map[string]V) []string {
 	keys := make([]string, 0, len(m))

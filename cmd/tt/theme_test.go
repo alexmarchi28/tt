@@ -82,6 +82,8 @@ func TestLoadTheme(t *testing.T) {
 		hicol2: tcell.NewRGBColor(0xb4, 0x80, 0x1b),
 		hicol3: tcell.NewRGBColor(0xe8, 0xa5, 0x22),
 		errcol: tcell.NewRGBColor(0xa1, 0x07, 0x05),
+
+		fadecol: tcell.NewRGBColor(0x28, 0x28, 0x28), // Even if the background is transparent.
 	}
 	if got != want {
 		t.Errorf("transparent default theme = %v, want %v", got, want)

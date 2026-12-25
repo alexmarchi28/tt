@@ -545,24 +545,25 @@ func TestGenerateWordTestMinChars(t *testing.T) {
 	for i := 0; i < 20; i++ {
 		segments := gen()
 
-		chars := 0
-		for _, s := range segments {
-			assertWords(t, s.Text, 3)
-			chars += utf8.RuneCountInString(s.Text)
+		// The words are in a single segment, so that they can all be read ahead.
+		if len(segments) != 1 {
+			t.Fatalf("got %d segments, want 1", len(segments))
+		}
+		if chars := utf8.RuneCountInString(segments[0].Text); chars < 100 || chars > 300 {
+			t.Fatalf("got %d characters, want at least 100 and not many more", chars)
 		}
 
-		// Groups are added until there are enough characters, and no more.
-		last := utf8.RuneCountInString(segments[len(segments)-1].Text)
-		if chars < 100 || chars-last >= 100 {
-			t.Fatalf("%d segments of %d characters, want just enough groups for 100", len(segments), chars)
+		words := strings.Fields(segments[0].Text)
+		for i := 1; i < len(words); i++ {
+			if words[i] == words[i-1] {
+				t.Fatalf("%q is repeated in %q", words[i], segments[0].Text)
+			}
 		}
 	}
 
-	// -g still sets the least number of groups.
+	// -n and -g still set the least number of words.
 	gen = mustGen(generateWordTest(newRand(), res, "greek", WordOptions{N: 3, G: 50, MinChars: 100}))
-	if segments := gen(); len(segments) != 50 {
-		t.Errorf("got %d segments, want 50", len(segments))
-	}
+	assertWords(t, gen()[0].Text, 150)
 }
 
 // mustGen returns the generator made by a generate function, failing on

@@ -176,7 +176,7 @@ func TestViewSetTheme(t *testing.T) {
 
 	v, sim := newTestView(t, defaultViewOptions)
 
-	v.setTheme(theme{tcell.ColorAqua, tcell.ColorNavy, tcell.ColorLime, tcell.ColorPurple, tcell.ColorOlive, tcell.ColorMaroon})
+	v.setTheme(theme{tcell.ColorAqua, tcell.ColorNavy, tcell.ColorLime, tcell.ColorPurple, tcell.ColorOlive, tcell.ColorMaroon, tcell.ColorNavy})
 	v.draw(typedFrame("ab", "x", 0, 0))
 
 	if fg, bg, _ := cellColors(sim, 0, 0); fg != tcell.ColorMaroon || bg != tcell.ColorNavy {
@@ -251,5 +251,65 @@ func TestTTYCursor(t *testing.T) {
 
 	if got, want := tty.String(), "\033[5 q\033[2 q"; got != want {
 		t.Errorf("the terminal got %q, want a bar cursor then a block cursor", got)
+	}
+}
+
+// While scrolling the line above fades out and the last one fades in, the
+// others being drawn as usual. Nothing is left of the previous lines.
+func TestViewFadesTheLinesScrolled(t *testing.T) {
+	t.Parallel()
+
+	v, sim := newTestView(t, defaultViewOptions)
+	th := testTheme
+	th.fgcol, th.hicol, th.bgcol = tcell.NewHexColor(0xc8c8c8), tcell.NewHexColor(0x646464), tcell.ColorDefault
+	th.fadecol = tcell.NewHexColor(0x000000)
+	v.setTheme(th)
+
+	before := typedFrame("a longer line \nab \ncd \nef", "", 2, 5)
+	v.draw(before)
+
+	f := typedFrame("ab \ncd \nef \ngh", "ab ", 2, 5)
+	f.nc = before.nc //The width of the whole text.
+	f.above, f.aboveTyped, f.scroll, f.top = []rune("yz "), []rune("yz "), 0.75, 1
+	v.draw(f)
+
+	for y, want := range map[int]string{4: "  yz", 5: "  ab", 6: "  cd", 7: "  ef", 8: "  gh"} {
+		if got := screenLine(sim, y); got != want {
+			t.Errorf("line %d = %q, want %q", y, got, want)
+		}
+	}
+	for y, want := range map[int]tcell.Color{
+		4: tcell.NewHexColor(0x4b4b4b), // A quarter faded.
+		5: th.hicol,
+		8: tcell.NewHexColor(0x323232), // Three quarters faded.
+	} {
+		if fg, bg, _ := cellColors(sim, 2, y); fg != want || bg != tcell.ColorDefault {
+			t.Errorf("line %d drawn in (%x, %v), want %x on a transparent background", y, fg.Hex(), bg, want.Hex())
+		}
+	}
+
+	f.scroll = 0
+	v.draw(f)
+	if got := screenLine(sim, 4); got != "" {
+		t.Errorf("line above = %q once scrolled, want it erased", got)
+	}
+	if fg, _, _ := cellColors(sim, 2, 8); fg != th.fgcol {
+		t.Errorf("last line drawn in %x once scrolled, want %x", fg.Hex(), th.fgcol.Hex())
+	}
+}
+
+// Without a colour to fade into the lines scroll at once.
+func TestViewDoesNotFadeIntoAnUnknownColor(t *testing.T) {
+	t.Parallel()
+
+	v, sim := newTestView(t, defaultViewOptions)
+	v.setTheme(terminalTheme)
+
+	f := typedFrame("ab", "", 2, 5)
+	f.above, f.aboveTyped, f.scroll = []rune("yz"), []rune("yz"), 0.5
+	v.draw(f)
+
+	if got := screenLine(sim, 4); got != "" {
+		t.Errorf("line above = %q, want none", got)
 	}
 }

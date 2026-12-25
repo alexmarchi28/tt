@@ -93,6 +93,9 @@ func (c *caret) show(x, y int, color tcell.Color) {
 	}
 }
 
+// jump makes the caret appear where it is shown next, rather than glide there.
+func (c *caret) jump() { c.row = -1 }
+
 // draw draws the caret where it is now, and tells whether it is still
 // gliding.
 func (c *caret) draw() (gliding bool) {

@@ -50,6 +50,7 @@ func newApp(scr tcell.Screen, s settings, deps appDeps) (*app, error) {
 		withPace(s.rules.pace),
 		withClock(deps.now),
 		withCursor(deps.cursor),
+		withScroll(display.maxLines, display.smoothScroll),
 	}
 	if display.reflow {
 		opts = append(opts, withWrap(func(text string, sw int) string {

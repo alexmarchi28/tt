@@ -101,6 +101,11 @@ func TestResolveTimeLimit(t *testing.T) {
 		if s.rules.timeout != tc.timeout || s.source.kind.Seconds != seconds || s.source.words.MinChars != minChars || s.source.kind.Words != tc.words {
 			t.Errorf("tt %s: timeout %v, source %+v, want a time limit of %v and %d words", strings.Join(tc.args, " "), s.rules.timeout, s.source, tc.timeout, tc.words)
 		}
+
+		//Only the words lasting until the time limit scroll.
+		if scrolls := s.display.maxLines > 0; scrolls != (tc.timeout != -1 && s.source.kind.MadeOfWords()) {
+			t.Errorf("tt %s: at most %d lines shown", strings.Join(tc.args, " "), s.display.maxLines)
+		}
 	}
 }
 
@@ -190,7 +195,7 @@ func TestResolveGroups(t *testing.T) {
 	wantDisplay := displaySettings{
 		theme: "nord", themeExplicit: true, opaqueBg: true, bold: true,
 		highlightCurrent: true, blockCursor: true, showWpm: true, showAccuracy: true,
-		maxLineLen: 60, reflow: true,
+		maxLineLen: 60, maxLines: scrolledLines, smoothScroll: true, reflow: true,
 	}
 	if s.display != wantDisplay {
 		t.Errorf("display = %+v, want %+v", s.display, wantDisplay)
@@ -215,6 +220,11 @@ func TestResolveGroups(t *testing.T) {
 	}
 	if d := resolveFlags([]string{"-nohighlight", "-raw"}).display; d.highlightCurrent || d.highlightNext || d.reflow {
 		t.Errorf("display = %+v, want no highlight and no reflow", d)
+	}
+	for _, flag := range []string{"-nosmooth", "-notheme"} {
+		if d := resolveFlags([]string{flag}).display; d.smoothScroll || d.smoothCursor {
+			t.Errorf("display with %s = %+v, want nothing smooth", flag, d)
+		}
 	}
 	if r := resolveFlags([]string{"-pace", "70"}).rules; r.pace != 70 || r.paceTarget != "" {
 		t.Errorf("rules = %+v, want a pace of 70 wpm", r)

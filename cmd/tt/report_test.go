@@ -192,7 +192,7 @@ func TestScreenReporter(t *testing.T) {
 	t.Parallel()
 
 	v, sim := newTestView(t, defaultViewOptions)
-	v.setTheme(theme{testHi, testHi2, testHi3, testHi, testHi, testErrCol})
+	v.setTheme(theme{testHi, testHi2, testHi3, testHi, testHi, testErrCol, testBg})
 
 	done := make(chan bool, 1)
 	go func() { done <- screenReporter{v}.show("WPM: 50") }()

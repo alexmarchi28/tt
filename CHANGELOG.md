@@ -8,6 +8,9 @@ New:
  - The cursor glides between the characters on the terminals supporting the
    kitty graphics protocol (e.g. Ghostty, kitty), in the colour the theme
    gives to the next word. -nosmooth brings back the cursor of the terminal.
+ - Timed word tests scroll line by line as you type, so that the next line can
+   always be read ahead, rather than showing other words once all of them are
+   typed. The lines fade in and out, unless -nosmooth or -notheme is given.
 
 Changed:
  - Word tests (including -mistakes and -adaptive) last 30 seconds by default,

@@ -168,7 +168,8 @@ var flagSections = []flagSection{
 				func(v *flagValues) *bool { return &v.blockCursor }),
 			boolFlag("-nosmooth", "Move the cursor by whole characters, rather than\n"+
 				"gliding between them on the terminals supporting the\n"+
-				"kitty graphics protocol.",
+				"kitty graphics protocol, and scroll the words without\n"+
+				"fading the lines.",
 				func(v *flagValues) *bool { return &v.noSmooth }),
 			boolFlag("-bold", "Embolden typed text.",
 				func(v *flagValues) *bool { return &v.bold }),
@@ -178,8 +179,9 @@ var flagSections = []flagSection{
 		title: "Test Parameters",
 		flags: []flagSpec{
 			intFlag("-t SECONDS", -1, "Terminate the test after the given number of seconds.\n"+
-				"Word tests have enough words to last until then, and\n"+
-				"last 30 seconds unless -t, -n or -g is given.",
+				"Word tests have enough words to last until then,\n"+
+				"scrolling as you type, and last 30 seconds unless -t,\n"+
+				"-n or -g is given.",
 				func(v *flagValues) *int { return &v.timeout }),
 			boolFlag("-noskip", "Disable word skipping when space is pressed.",
 				func(v *flagValues) *bool { return &v.noSkip }),

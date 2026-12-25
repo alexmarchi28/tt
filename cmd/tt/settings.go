@@ -53,6 +53,8 @@ type displaySettings struct {
 	showWpm          bool
 	showAccuracy     bool
 	maxLineLen       int
+	maxLines         int  // Most lines shown at once, 0 for all of them.
+	smoothScroll     bool // Whether the lines fade when scrolling.
 	reflow           bool // Whether the text is wrapped to the width of the screen.
 }
 
@@ -103,6 +105,11 @@ func resolve(o options, stdinIsTerminal bool) (settings, error) {
 		return settings{}, err
 	}
 
+	timeout, maxLines := timeLimit(o, source.kind), 0
+	if source.kind.MadeOfWords() && timeout != -1 {
+		maxLines = scrolledLines
+	}
+
 	return settings{
 		command: cmd,
 		list:    o.listType,
@@ -122,10 +129,12 @@ func resolve(o options, stdinIsTerminal bool) (settings, error) {
 			showWpm:          o.showWpm,
 			showAccuracy:     o.showAccuracy,
 			maxLineLen:       o.maxLineLen,
+			maxLines:         maxLines,
+			smoothScroll:     !(o.noSmooth || o.noTheme), //Lines fade between the colours of the theme.
 			reflow:           !o.raw,
 		},
 		rules: ruleSettings{
-			timeout:     timeLimit(o, source.kind),
+			timeout:     timeout,
 			noSkip:      o.noSkip,
 			noBackspace: o.noBackspace,
 			blind:       o.blind,
@@ -294,6 +303,11 @@ const defaultWordList = "1000en"
 // defaultTimeLimit is the time limit of the tests made of words unless -t, -n
 // or -g is given.
 const defaultTimeLimit = 30 * time.Second
+
+// scrolledLines is the number of lines shown at once by the timed tests made of
+// words, which have more words than fit on the screen. The words of a group of
+// the default size take about as many.
+const scrolledLines = 4
 
 // fastestCpm is a speed beyond the reach of any typist (500 wpm), at which
 // timed word tests still don't run out of words.

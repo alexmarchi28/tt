@@ -20,6 +20,10 @@ type theme struct {
 	hicol2 tcell.Color // Current word.
 	hicol3 tcell.Color // Next word.
 	errcol tcell.Color // Mistakes.
+
+	// fadecol is what text fades into: the background, even if it is left
+	// transparent. ColorDefault if it is unknown.
+	fadecol tcell.Color
 }
 
 // terminalTheme is used with -notheme and relies on the terminal colours.
@@ -30,6 +34,8 @@ var terminalTheme = theme{
 	hicol2: tcell.ColorGreen,
 	hicol3: tcell.ColorGreen,
 	errcol: tcell.ColorMaroon,
+
+	fadecol: tcell.ColorDefault,
 }
 
 // loadTheme reads the named theme. Unless opaqueBg is set the background is
@@ -43,7 +49,10 @@ func loadTheme(res resourceReader, name string, opaqueBg bool) (theme, error) {
 	}
 
 	cfg := parseConfig(b)
-	th := theme{bgcol: tcell.ColorDefault}
+	th := theme{bgcol: tcell.ColorDefault, fadecol: tcell.ColorDefault}
+	if col, err := newTcellColor(cfg["bgcol"]); err == nil {
+		th.fadecol = col
+	}
 
 	type field struct {
 		key string

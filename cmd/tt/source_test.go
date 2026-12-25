@@ -10,7 +10,6 @@ import (
 	"strings"
 	"testing"
 	"time"
-	"unicode/utf8"
 
 	"github.com/alexmarchi28/tt/internal/history"
 	"github.com/alexmarchi28/tt/internal/keystats"
@@ -97,7 +96,7 @@ func TestNewTestGenerator(t *testing.T) {
 		check           func(t *testing.T, segments []textgen.Segment)
 		kind            history.Kind
 	}{
-		{"default", nil, "", true, lastsAtLeast(30*time.Second, 50), history.Kind{Mode: "words", Source: "1000en", Seconds: 30}},
+		{"default", nil, "", true, lastsAtLeast(30 * time.Second), history.Kind{Mode: "words", Source: "1000en", Seconds: 30}},
 		{"word list", []string{"-words", "200en", "-n", "3", "-g", "2"}, "", true, wordsPerSegment(3, 3), history.Kind{Mode: "words", Source: "200en", Words: 6}},
 		{"quotes", []string{"-quotes", "en"}, "", true, func(t *testing.T, segments []textgen.Segment) {
 			if len(segments) != 1 || segments[0].Text == "" {
@@ -117,9 +116,9 @@ func TestNewTestGenerator(t *testing.T) {
 		{"mistakes over stdin", []string{"-mistakes", "-n", "2"}, "piped text", false, exactly("ab ab"), history.Kind{Mode: "mistakes", Words: 2}},
 		{"adaptive", []string{"-adaptive", "-n", "5"}, "", true, wordsPerSegment(5), history.Kind{Mode: "adaptive", Source: "1000en", Words: 5, Focus: 40}},
 		{"adaptive word list", []string{"-adaptive", "-words", "200en", "-n", "5", "-focus", "70"}, "piped text", false, wordsPerSegment(5), history.Kind{Mode: "adaptive", Source: "200en", Words: 5, Focus: 70}},
-		{"timed words", []string{"-t", "10", "-n", "5"}, "", true, lastsAtLeast(10*time.Second, 5), history.Kind{Mode: "words", Source: "1000en", Seconds: 10}},
-		{"timed mistakes", []string{"-mistakes", "-t", "10", "-n", "5"}, "", true, lastsAtLeast(10*time.Second, 5), history.Kind{Mode: "mistakes", Seconds: 10}},
-		{"timed adaptive", []string{"-adaptive", "-t", "10", "-n", "5"}, "", true, lastsAtLeast(10*time.Second, 5), history.Kind{Mode: "adaptive", Source: "1000en", Seconds: 10, Focus: 40}},
+		{"timed words", []string{"-t", "10", "-n", "5"}, "", true, lastsAtLeast(10 * time.Second), history.Kind{Mode: "words", Source: "1000en", Seconds: 10}},
+		{"timed mistakes", []string{"-mistakes", "-t", "10", "-n", "5"}, "", true, lastsAtLeast(10 * time.Second), history.Kind{Mode: "mistakes", Seconds: 10}},
+		{"timed adaptive", []string{"-adaptive", "-t", "10", "-n", "5"}, "", true, lastsAtLeast(10 * time.Second), history.Kind{Mode: "adaptive", Source: "1000en", Seconds: 10, Focus: 40}},
 		{"timed quotes", []string{"-quotes", "en", "-t", "30"}, "", true, func(t *testing.T, segments []textgen.Segment) {
 			if len(segments) != 1 || segments[0].Text == "" {
 				t.Errorf("got %q, want a quote", segments)
@@ -161,20 +160,17 @@ func wordsPerSegment(n ...int) func(t *testing.T, segments []textgen.Segment) {
 	}
 }
 
-// lastsAtLeast checks that the segments, of n words each, are too long to be
-// typed before the time limit even by a fast typist (300 wpm).
-func lastsAtLeast(limit time.Duration, n int) func(t *testing.T, segments []textgen.Segment) {
+// lastsAtLeast checks that there is a single segment with enough characters for
+// the fastest typist to type until the time limit.
+func lastsAtLeast(limit time.Duration) func(t *testing.T, segments []textgen.Segment) {
 	return func(t *testing.T, segments []textgen.Segment) {
 		t.Helper()
 
-		chars := 0
-		for _, s := range segments {
-			assertWords(t, s.Text, n)
-			chars += utf8.RuneCountInString(s.Text)
+		if len(segments) != 1 {
+			t.Fatalf("got %d segments, want 1", len(segments))
 		}
-
-		if typed := int(limit.Minutes() * 300 * 5); chars < typed {
-			t.Errorf("%d segments of %d characters, a typist at 300 wpm types %d in %v", len(segments), chars, typed, limit)
+		if chars, want := len(segments[0].Text), int(limit.Minutes()*fastestCpm); chars < want {
+			t.Errorf("got %d characters, want at least %d", chars, want)
 		}
 	}
 }

@@ -111,7 +111,7 @@ var (
 	testHi3    = tcell.ColorYellow
 	testErrCol = tcell.ColorRed
 
-	testTheme = theme{testFg, testBg, testHi, testHi2, testHi3, testErrCol}
+	testTheme = theme{testFg, testBg, testHi, testHi2, testHi3, testErrCol, testBg}
 )
 
 // newTestTyper returns a typer with the given options on a simulation screen,
@@ -711,7 +711,7 @@ func TestTyperSetThemeWhileTyping(t *testing.T) {
 
 	var ty *typer
 	ty, sim := newTestTyper(t, withThemeCycler(func(direction int) (string, error) {
-		ty.view.setTheme(theme{tcell.ColorAqua, tcell.ColorNavy, tcell.ColorLime, tcell.ColorPurple, tcell.ColorOlive, tcell.ColorMaroon})
+		ty.view.setTheme(theme{tcell.ColorAqua, tcell.ColorNavy, tcell.ColorLime, tcell.ColorPurple, tcell.ColorOlive, tcell.ColorMaroon, tcell.ColorNavy})
 		return "custom", nil
 	}))
 
@@ -1319,4 +1319,27 @@ func TestTyperFrameHook(t *testing.T) {
 
 	sendKeys(t, sim, "b")
 	waitOutcome(t, done)
+}
+
+// The lines fade to the end without any other key or tick.
+func TestTyperScrolls(t *testing.T) {
+	t.Parallel()
+
+	clock := newFakeClock()
+	wrap := func(text string, _ int) string { return reflow(text, 2) }
+	ty, sim := newTestTyper(t, withClock(clock.now), withTick(time.Hour), withWrap(wrap), withScroll(3, true))
+
+	done := startTyper(ty, []textgen.Segment{{Text: "ab cd ef gh"}}, -1)
+	waitForScreenText(t, sim, "ef", true)
+	waitForScreenText(t, sim, "gh", false)
+
+	sendKeys(t, sim, "ab cd ")
+	waitForScreenText(t, sim, "gh", true)
+	waitForScreenText(t, sim, "ab", true)
+
+	clock.advance(scrollFade)
+	waitForScreenText(t, sim, "ab", false)
+
+	sendKeys(t, sim, "ef gh")
+	assertOutcome(t, waitOutcome(t, done), outcomeComplete, 11, 8, 0, nil)
 }

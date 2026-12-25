@@ -53,10 +53,10 @@ func fromFunc(gen func() []Segment, err error) (Source, error) {
 // WordOptions describes the tests made of random words.
 type WordOptions struct {
 	N           int  // Words per segment.
-	G           int  // Least number of segments per test.
+	G           int  // Number of segments per test.
 	Punctuation bool // Turn the words into sentences.
 	Numbers     bool // Replace some of the words with numbers.
-	MinChars    int  // Groups are added until the test has this many characters.
+	MinChars    int  // If positive, tests are a single segment of at least this many characters, and N*G words.
 }
 
 func generateWordTest(rng *rand.Rand, res Resources, name string, o WordOptions) (func() []Segment, error) {
@@ -123,24 +123,38 @@ func generateMistakesTest(rng *rand.Rand, o WordOptions, st MistakeStore) (func(
 	return wordTest(rng, func(n int) []string { return randomWords(rng, n, words) }, o), nil
 }
 
-// wordTest makes tests of words drawn by draw, one segment per group.
+// wordTest makes tests of words drawn by draw, one segment per group unless
+// they must have a number of characters.
 func wordTest(rng *rand.Rand, draw func(n int) []string, o WordOptions) func() []Segment {
 	return func() []Segment {
-		var segments []Segment
-		for chars := 0; len(segments) < o.G || chars < o.MinChars; {
-			text := wordGroup(rng, draw, o)
-			segments = append(segments, Segment{text, ""})
-			chars += utf8.RuneCountInString(text)
+		if o.MinChars > 0 {
+			return []Segment{{longWordGroup(rng, draw, o), ""}}
+		}
+
+		segments := make([]Segment, o.G)
+		for i := range segments {
+			segments[i].Text = wordGroup(rng, draw, o.N, o)
 		}
 
 		return segments
 	}
 }
 
-// wordGroup draws a group of words and adds numbers and punctuation to them
+// longWordGroup draws a group of at least o.MinChars characters. The words are
+// drawn at once, rather than added to the group, so that none is repeated and
+// the sentences are not cut short.
+func longWordGroup(rng *rand.Rand, draw func(n int) []string, o WordOptions) string {
+	for n := o.N * o.G; ; n *= 2 {
+		if text := wordGroup(rng, draw, n, o); utf8.RuneCountInString(text) >= o.MinChars {
+			return text
+		}
+	}
+}
+
+// wordGroup draws a group of n words and adds numbers and punctuation to them
 // if requested.
-func wordGroup(rng *rand.Rand, draw func(n int) []string, o WordOptions) string {
-	words := draw(o.N)
+func wordGroup(rng *rand.Rand, draw func(n int) []string, n int, o WordOptions) string {
+	words := draw(n)
 	if o.Numbers {
 		words = addNumbers(rng, words)
 	}

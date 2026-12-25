@@ -119,7 +119,8 @@ no time limit unless -t is given.
 
 : Move the cursor by whole characters. By default it glides between them on
   the terminals supporting the kitty graphics protocol, such as Ghostty and
-  kitty, unless -notheme or -blockcursor is given.
+  kitty, unless -notheme or -blockcursor is given. The lines scrolling in and
+  out of timed word tests also stop fading.
 
 -bold
 
@@ -134,8 +135,9 @@ no time limit unless -t is given.
 -t *SECONDS*
 
 : Terminate the test after the given number of seconds. Word tests (including
--mistakes and -adaptive) have enough words to last until then, -g only sets
-the least number of groups. They last 30 seconds unless -t, -n or -g is given.
+-mistakes and -adaptive) have enough words to last until then, -n and -g only
+set the least number of words. A few lines are shown at once, scrolling as you
+type. They last 30 seconds unless -t, -n or -g is given.
 The other tests have no time limit by default.
 
 -noskip

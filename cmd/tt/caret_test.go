@@ -76,8 +76,10 @@ func TestCaretGlides(t *testing.T) {
 		t.Error("still gliding after the time of a glide")
 	}
 	show(0, 2, false) // Jumps to another line, staying on the screen.
+	c.jump()
+	show(2, 2, false) // Jumps when told to.
 
-	want := []caretAt{{1, 31}, {1, 43}, {1, 58}, {1, 63}, {2, 0}}
+	want := []caretAt{{1, 31}, {1, 43}, {1, 58}, {1, 63}, {2, 0}, {2, 31}}
 	if got := caretPixels(tty, 16); !reflect.DeepEqual(got, want) {
 		t.Errorf("caret at %v, want %v", got, want)
 	}

@@ -24,6 +24,9 @@ const (
 // paceTick is the longest interval between screen updates with a pacer.
 const paceTick = 50 * time.Millisecond
 
+// scrollInterval is the interval between the frames of the lines fading.
+const scrollInterval = 16 * time.Millisecond
+
 // typer runs the event loop of tests: it hands the keys pressed to the
 // session typed and draws its frames with a view.
 type typer struct {
@@ -57,6 +60,12 @@ func withPace(wpm int) typerOption {
 // withWrap lays out the text with wrap rather than showing it as is.
 func withWrap(wrap func(text string, screenWidth int) string) typerOption {
 	return func(t *typer) { t.session.wrap = wrap }
+}
+
+// withScroll shows at most the given number of lines at once, scrolling to the
+// next one as the text is typed. The lines fade in and out if smooth is set.
+func withScroll(maxLines int, smooth bool) typerOption {
+	return func(t *typer) { t.session.maxLines, t.session.smoothScroll = maxLines, smooth }
 }
 
 // withThemeCycler lets the keys of the keymap switch to the next or previous
@@ -221,9 +230,9 @@ func (t *typer) start(text string, timeLimit time.Duration, startImmediately boo
 
 	t.view.clear()
 	for {
-		t.draw(s)
+		scrolling := t.draw(s)
 
-		ev := t.nextEvent()
+		ev := t.nextEvent(scrolling)
 		if s.timeUp() { //Whatever happened after the time limit comes too late.
 			return outcomeComplete, s.result()
 		}
@@ -240,7 +249,7 @@ func (t *typer) start(text string, timeLimit time.Duration, startImmediately boo
 
 				return o, s.result()
 			}
-		default: //The ticks of startTicker only update the screen.
+		default: //The ticks of startTicker and scrollFrame only update the screen.
 		}
 	}
 }
@@ -248,9 +257,18 @@ func (t *typer) start(text string, timeLimit time.Duration, startImmediately boo
 // caretFrame is the event asking for the next frame of the caret.
 type caretFrame struct{ tcell.EventTime }
 
+// scrollFrame is the event asking for the next frame of the lines fading.
+type scrollFrame struct{ tcell.EventTime }
+
 // nextEvent returns the next event of the screen, moving the caret in the
-// meantime.
-func (t *typer) nextEvent() tcell.Event {
+// meantime. While scrolling it soon returns a scrollFrame.
+func (t *typer) nextEvent(scrolling bool) tcell.Event {
+	if scrolling {
+		//Dropped if the event queue is full, as its events draw the lines.
+		next := time.AfterFunc(scrollInterval, func() { _ = t.scr.PostEvent(&scrollFrame{}) })
+		defer next.Stop()
+	}
+
 	if t.view.caret == nil {
 		return t.scr.PollEvent()
 	}
@@ -272,8 +290,9 @@ func (t *typer) nextEvent() tcell.Event {
 	}
 }
 
-// draw draws the frame of s with the status message and help of the typer.
-func (t *typer) draw(s *session) {
+// draw draws the frame of s with the status message and help of the typer. It
+// tells whether the text is still scrolling.
+func (t *typer) draw(s *session) (scrolling bool) {
 	f := s.frame()
 	f.status = t.statusMessageActive()
 	f.help = t.keys.help()
@@ -283,6 +302,8 @@ func (t *typer) draw(s *session) {
 	if t.frameHook != nil {
 		t.frameHook(f)
 	}
+
+	return f.scroll > 0
 }
 
 // handleKey handles a key pressed while typing s and returns the outcome of

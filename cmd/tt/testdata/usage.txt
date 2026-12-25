@@ -47,13 +47,15 @@ Aesthetics
     -blockcursor        Use the default cursor style.
     -nosmooth           Move the cursor by whole characters, rather than
                         gliding between them on the terminals supporting the
-                        kitty graphics protocol.
+                        kitty graphics protocol, and scroll the words without
+                        fading the lines.
     -bold               Embolden typed text.
 
 Test Parameters
     -t SECONDS          Terminate the test after the given number of seconds.
-                        Word tests have enough words to last until then, and
-                        last 30 seconds unless -t, -n or -g is given.
+                        Word tests have enough words to last until then,
+                        scrolling as you type, and last 30 seconds unless -t,
+                        -n or -g is given.
     -noskip             Disable word skipping when space is pressed.
     -nobackspace        Disable the backspace key.
     -blind              Don't show mistakes while typing, they are still
