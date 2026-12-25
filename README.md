@@ -152,6 +152,17 @@ a slower cursor from now on.
 Completed tests are saved automatically, and `tt -stats` reads the saved
 history to show your progress.
 
+## Shell completion
+
+The options, and values such as the names of the themes and word lists, are
+completed by bash, zsh and fish once this is added to their configuration:
+
+```
+eval "$(tt -completion bash)"  # ~/.bashrc
+source <(tt -completion zsh)   # ~/.zshrc, after compinit
+tt -completion fish | source   # ~/.config/fish/config.fish
+```
+
 # Development
 
 The program lives in `cmd/tt`, while `embed.go` at the root embeds the builtin
@@ -186,6 +197,7 @@ In `cmd/tt`:
 | `store.go` | What the app needs of the saved data |
 | `stats.go` | Printing `-stats` and `-keys` |
 | `export.go` | `-export` |
+| `completion.go` | The scripts of `-completion`, generated from the flags |
 | `report.go` | The report and the `-json`/`-csv` output |
 | `theme.go`, `resources.go` | Themes and resources |
 | `util.go` | Text wrapping and drawing helpers |

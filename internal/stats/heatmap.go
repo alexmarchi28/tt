@@ -183,10 +183,16 @@ func FormatKeys(ks keystats.Stats, rows []string, color bool) string {
 func KeyboardLayout(name string) ([]string, error) {
 	rows, ok := layouts[name]
 	if !ok {
-		return nil, fmt.Errorf("unknown layout %s, use one of: %s", name, strings.Join(sortedKeys(layouts), ", "))
+		return nil, fmt.Errorf("unknown layout %s, use one of: %s", name, strings.Join(KeyboardLayouts(), ", "))
 	}
 
 	return rows, nil
+}
+
+// KeyboardLayouts returns the names of the keyboard layouts, in alphabetical
+// order.
+func KeyboardLayouts() []string {
+	return sortedKeys(layouts)
 }
 
 // sortedKeys returns the keys of m in order.
