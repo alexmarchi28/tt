@@ -131,7 +131,7 @@ func TestList(t *testing.T) {
 	}
 
 	words := res.List("words")
-	for _, want := range []string{"1000en", "200en", "1000it", "it", "1000ru", "ru"} {
+	for _, want := range []string{"1000en", "200en", "1000it", "it", "1000fr", "fr", "1000es", "es", "1000de", "de", "de-ch", "1000pt", "pt", "1000pl", "pl", "1000fi", "fi", "sv", "1000ru", "ru"} {
 		if Index(words, want) == -1 {
 			t.Errorf("word list %q missing from %v", want, words)
 		}

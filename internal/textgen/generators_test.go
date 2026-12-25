@@ -192,14 +192,31 @@ func TestBuiltinQuotesAreValid(t *testing.T) {
 	}
 }
 
-// The builtin word lists whose words are checked: made of the given letters,
-// distinct and, if given, as many as the size.
+// The builtin word lists: their words are made of the given letters, distinct
+// and, if given, as many as the size.
 var checkedWordLists = []struct {
 	name    string
 	letters string
 	size    int
 }{
+	{"200en", "abcdefghijklmnopqrstuvwxyzI", 200},
+	{"1000en", "abcdefghijklmnopqrstuvwxyzI'", 1000},
+	{"it", "abcdefghijklmnopqrstuvwxyzàèéìòù", 200},
 	{"1000it", "abcdefghijklmnopqrstuvwxyzàèéìòù", 1000},
+	{"fr", "abcdefghijklmnopqrstuvwxyzàâçèéêëîïôùû", 200},
+	{"1000fr", "abcdefghijklmnopqrstuvwxyzàâçèéêëîïôùû'-", 1000},
+	{"es", "abcdefghijklmnopqrstuvwxyzáéíñóúü", 200},
+	{"1000es", "abcdefghijklmnopqrstuvwxyzáéíñóúü", 1000},
+	{"de", "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZäöüßÄÖÜ", 200},
+	{"1000de", "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZäöüßÄÖÜ", 1000},
+	{"de-ch", "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZäöüÄÖÜ", 200}, // Swiss German has no ß.
+	{"pt", "abcdefghijklmnopqrstuvwxyzáâàãçéêíóôõú", 200},
+	{"1000pt", "abcdefghijklmnopqrstuvwxyzáâàãçéêíóôõú", 1000},
+	{"pl", "abcdefghijklmnopqrstuvwxyząćęłńóśźż", 200},
+	{"1000pl", "abcdefghijklmnopqrstuvwxyząćęłńóśźż", 1000},
+	{"fi", "abcdefghijklmnopqrstuvwxyzäö", 200},
+	{"1000fi", "abcdefghijklmnopqrstuvwxyzäö", 1000},
+	{"sv", "abcdefghijklmnopqrstuvwxyzåäö", 0},
 	{"ru", "абвгдеёжзийклмнопрстуфхцчшщъыьэюя", 0},
 	{"1000ru", "абвгдеёжзийклмнопрстуфхцчшщъыьэюя", 1000},
 }
@@ -208,6 +225,16 @@ func TestBuiltinWordLists(t *testing.T) {
 	t.Parallel()
 
 	res, _ := newTestResources(t)
+
+	checked := map[string]bool{}
+	for _, list := range checkedWordLists {
+		checked[list.name] = true
+	}
+	for _, name := range res.List("words") {
+		if !checked[name] {
+			t.Errorf("the builtin word list %s is not checked, add it to checkedWordLists", name)
+		}
+	}
 
 	for _, list := range checkedWordLists {
 		words, err := loadWords(res, list.name)
@@ -223,7 +250,7 @@ func TestBuiltinWordLists(t *testing.T) {
 			seen[w] = true
 
 			if strings.Trim(w, list.letters) != "" {
-				t.Errorf("%s: %q is not made of lower case letters of the language", list.name, w)
+				t.Errorf("%s: %q is not made of the letters of the list", list.name, w)
 			}
 		}
 

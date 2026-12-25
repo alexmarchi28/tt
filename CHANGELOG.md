@@ -1,3 +1,30 @@
+# Unreleased:
+
+New:
+ - 1000 common French, Spanish, German, Portuguese, Polish and Finnish words
+   (-words 1000fr, 1000es, 1000de, 1000pt, 1000pl and 1000fi), with the
+   conjugated forms of the most frequent verbs.
+
+Changed:
+ - The it and fr lists are now 200 common words of the language: the
+   Italian one was a literal translation of the English list, and the French
+   one lacked the most frequent words (e.g. le, de, et, est).
+ - The es, de and de-ch lists are now 200 common words too: the Spanish one only
+   had 100, and the German ones lacked everyday words (e.g. Haus, Tag, gehen).
+ - The pt, pl and fi lists are now 200 common words too: the Portuguese one was
+   drawn from a newspaper, the Polish one lacked the most frequent verbs (e.g.
+   jest, są, mam) and the Finnish one was a literal translation of the English
+   list.
+
+Fixed:
+ - The default word list (1000en) contained "hot" twice and lacked common words
+   such as not, into and because, which replace some school terms (e.g.
+   quotient, syllable).
+ - The Swiss German list (de-ch) lacked the words written with ß in Germany,
+   rather than having them with ss (e.g. gross, weiss).
+ - The Swedish list contained English words, names of people and places and
+   abbreviations.
+
 # 1.3.0:
 
 New:
