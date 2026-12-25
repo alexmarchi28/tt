@@ -113,6 +113,12 @@ drills, 0 only favours the words with weak pairs.
 
 : Use the default cursor style.
 
+-nosmooth
+
+: Move the cursor by whole characters. By default it glides between them on
+  the terminals supporting the kitty graphics protocol, such as Ghostty and
+  kitty, unless -notheme or -blockcursor is given.
+
 -bold
 
 : Embolden typed text.

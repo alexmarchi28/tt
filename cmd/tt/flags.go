@@ -164,6 +164,10 @@ var flagSections = []flagSection{
 				func(v *flagValues) *bool { return &v.opaqueBg }),
 			boolFlag("-blockcursor", "Use the default cursor style.",
 				func(v *flagValues) *bool { return &v.blockCursor }),
+			boolFlag("-nosmooth", "Move the cursor by whole characters, rather than\n"+
+				"gliding between them on the terminals supporting the\n"+
+				"kitty graphics protocol.",
+				func(v *flagValues) *bool { return &v.noSmooth }),
 			boolFlag("-bold", "Embolden typed text.",
 				func(v *flagValues) *bool { return &v.bold }),
 		},

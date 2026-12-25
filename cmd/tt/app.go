@@ -78,6 +78,7 @@ func newApp(scr tcell.Screen, s settings, deps appDeps) (*app, error) {
 	a.theme = display.theme
 
 	v := newView(scr, th, viewOpts)
+	v.caret, _ = deps.cursor.(*caret) //Drawn with the frames.
 	themes := newThemeCycler(res, display.theme, display.opaqueBg)
 	cycle := func(direction int) (string, error) {
 		name, th, err := themes.next(direction)

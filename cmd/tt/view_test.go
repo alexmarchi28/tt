@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -180,6 +181,62 @@ func TestViewSetTheme(t *testing.T) {
 
 	if fg, bg, _ := cellColors(sim, 0, 0); fg != tcell.ColorMaroon || bg != tcell.ColorNavy {
 		t.Errorf("mistake drawn in (%v, %v), want the colours of the new theme", fg, bg)
+	}
+}
+
+// With a caret the cursor of the terminal is hidden, and the caret follows the
+// text, its colour and the size of the cells.
+func TestViewDrawsTheCaret(t *testing.T) {
+	t.Parallel()
+
+	v, sim := newTestView(t, defaultViewOptions)
+	tty := &ttyBuffer{cellW: 16, cellH: 32}
+	clock := newFakeClock()
+	v.caret, _ = newCaret(tty, clock.now)
+
+	// draw draws a frame and returns the images created and removed for it.
+	draw := func(f frame) (created, removed int) {
+		before := len(tty.String())
+		v.draw(f)
+		v.caret.draw()
+		got := tty.String()[before:]
+
+		return strings.Count(got, "\033_Ga=t,"), strings.Count(got, "\033_Ga=d,")
+	}
+
+	if created, removed := draw(typedFrame("ab cd", "a", 2, 3)); created != 1 || removed != 0 {
+		t.Errorf("first frame: %d images created and %d removed, want 1 and 0", created, removed)
+	}
+	if _, _, visible := sim.GetCursor(); visible {
+		t.Error("the cursor of the terminal is visible along with the caret")
+	}
+	if got, want := caretPixels(tty, 16), []caretAt{{3, 3*16 - 1}}; !reflect.DeepEqual(got, want) {
+		t.Errorf("caret at %v, want %v", got, want)
+	}
+
+	if created, removed := draw(typedFrame("ab cd", "ab", 2, 3)); created != 0 || removed != 0 {
+		t.Errorf("next frame: %d images created and %d removed, want the same image", created, removed)
+	}
+
+	th := testTheme
+	th.hicol3 = tcell.ColorNavy
+	v.setTheme(th)
+	if created, removed := draw(typedFrame("ab cd", "ab", 2, 3)); created != 1 || removed != 1 {
+		t.Errorf("another theme: %d images created and %d removed, want it replaced", created, removed)
+	}
+
+	tty.cellW = 20
+	if created, removed := draw(typedFrame("ab cd", "ab", 2, 3)); created != 1 || removed != 1 {
+		t.Errorf("another font size: %d images created and %d removed, want it replaced", created, removed)
+	}
+
+	v.sync()
+	if created, _ := draw(typedFrame("ab cd", "ab", 2, 3)); created != 1 {
+		t.Errorf("after a sync: %d images created, want 1", created)
+	}
+
+	if created, removed := draw(typedFrame("ab cd", "ab", 2, 50)); created != 0 || removed != 1 {
+		t.Errorf("out of the screen: %d images created and %d removed, want it removed", created, removed)
 	}
 }
 

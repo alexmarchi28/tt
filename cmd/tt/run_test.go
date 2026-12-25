@@ -3,10 +3,10 @@ package main
 import (
 	"bytes"
 	"errors"
-	"io"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -25,16 +25,36 @@ type testRun struct {
 	tty            ttyBuffer     // What run writes to the terminal.
 }
 
-// ttyBuffer records what is written to the terminal, and whether it is
-// closed.
+// ttyBuffer is a terminal recording what is written to it, and whether it is
+// closed. It supports graphics if it has cells of some size.
 type ttyBuffer struct {
-	bytes.Buffer
-	closed bool
+	mu           sync.Mutex
+	buf          bytes.Buffer
+	closed       bool
+	cellW, cellH int
+}
+
+func (b *ttyBuffer) Write(p []byte) (int, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.Write(p)
+}
+
+func (b *ttyBuffer) String() string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.String()
 }
 
 func (b *ttyBuffer) Close() error {
 	b.closed = true
 	return nil
+}
+
+func (b *ttyBuffer) supportsGraphics() bool { return b.cellW > 0 }
+
+func (b *ttyBuffer) cellSize() (width, height int, ok bool) {
+	return b.cellW, b.cellH, b.cellW > 0
 }
 
 // initSignallingScreen tells when it is initialized, before which it can't
@@ -71,7 +91,7 @@ func (r *testRun) environment(text string) environment {
 			r.trueColor = trueColor
 			return initSignallingScreen{r.sim, r.initialized}, nil
 		},
-		openTTY: func() (io.WriteCloser, error) { return &r.tty, nil },
+		openTTY: func() (terminal, error) { return &r.tty, nil },
 	}
 }
 
@@ -88,6 +108,13 @@ func startRun(t *testing.T, text string, args ...string) (*testRun, <-chan int) 
 	t.Helper()
 
 	r := newTestRun(t)
+	return r, r.start(t, text, args...)
+}
+
+// start runs tt like startRun.
+func (r *testRun) start(t *testing.T, text string, args ...string) <-chan int {
+	t.Helper()
+
 	env := r.environment(text)
 	done := make(chan int, 1)
 	go func() { done <- run(args, env) }()
@@ -100,7 +127,7 @@ func startRun(t *testing.T, text string, args ...string) (*testRun, <-chan int) 
 		t.Fatal("tt did not initialize the screen")
 	}
 
-	return r, done
+	return done
 }
 
 func TestRunCommands(t *testing.T) {
@@ -190,6 +217,40 @@ func TestRunShapesTheCursor(t *testing.T) {
 		}
 		if tc.want != "" && !r.tty.closed {
 			t.Errorf("tt %s: the terminal was left open", strings.Join(tc.args, " "))
+		}
+	}
+}
+
+// On a terminal supporting graphics the cursor is a gliding caret, unless
+// disabled by a flag.
+func TestRunShowsTheCaret(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		flag  string
+		caret bool
+		bar   bool
+	}{
+		{"-oneshot", true, false}, //Given anyway.
+		{"-nosmooth", false, true},
+		{"-notheme", false, true},
+		{"-blockcursor", false, false},
+	} {
+		r := newTestRun(t)
+		r.tty.cellW, r.tty.cellH = 16, 32
+		done := r.start(t, "hi", "-oneshot", "-noreport", tc.flag)
+		sendKeys(t, r.sim, "hi")
+		waitExitCode(t, done)
+
+		got := r.tty.String()
+		if caret := strings.Contains(got, "\033_Ga=p,"); caret != tc.caret {
+			t.Errorf("tt %s: caret shown = %t, want %t", tc.flag, caret, tc.caret)
+		}
+		if tc.caret && !strings.HasSuffix(got, "\033_Ga=d,d=I,i=7711,q=2\033\\") {
+			t.Errorf("tt %s: the terminal got %q, want the caret removed in the end", tc.flag, got)
+		}
+		if bar := strings.Contains(got, "\033[5 q"); bar != tc.bar {
+			t.Errorf("tt %s: bar cursor = %t, want %t", tc.flag, bar, tc.bar)
 		}
 	}
 }

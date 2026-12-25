@@ -49,6 +49,7 @@ type displaySettings struct {
 	highlightCurrent bool
 	highlightNext    bool
 	blockCursor      bool
+	smoothCursor     bool // Whether the cursor glides, if the terminal allows it.
 	showWpm          bool
 	showAccuracy     bool
 	maxLineLen       int
@@ -117,6 +118,7 @@ func resolve(o options, stdinIsTerminal bool) (settings, error) {
 			highlightCurrent: !(o.noHighlightCurrent || o.noHighlight),
 			highlightNext:    !(o.noHighlightNext || o.noHighlight),
 			blockCursor:      o.blockCursor,
+			smoothCursor:     !(o.noSmooth || o.blockCursor || o.noTheme), //The caret has a colour of the theme.
 			showWpm:          o.showWpm,
 			showAccuracy:     o.showAccuracy,
 			maxLineLen:       o.maxLineLen,

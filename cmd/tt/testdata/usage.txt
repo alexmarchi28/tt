@@ -43,6 +43,9 @@ Aesthetics
                         on the theme colours.
     -notransparent      Disable transparent background.
     -blockcursor        Use the default cursor style.
+    -nosmooth           Move the cursor by whole characters, rather than
+                        gliding between them on the terminals supporting the
+                        kitty graphics protocol.
     -bold               Embolden typed text.
 
 Test Parameters

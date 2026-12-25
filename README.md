@@ -60,7 +60,9 @@ cd tt
 make && sudo make install
 ```
 
-Best served on a terminal with truecolor and cursor shape support (e.g kitty, iterm)
+Best served on a terminal with truecolor and cursor shape support (e.g kitty, iterm).
+On the ones supporting the kitty graphics protocol (e.g. Ghostty, kitty) the
+cursor glides between the characters, see `-nosmooth`.
 
 # Usage
 
@@ -154,6 +156,8 @@ In `cmd/tt`:
 | `app.go`, `history.go` | The sequence of tests: navigation, reports, saving the results |
 | `typer.go`, `session.go` | A test on the screen: event loop, keys, timer |
 | `view.go` | Drawing a test: text, styles, live statistics, help |
+| `caret.go` | The cursor gliding between the characters |
+| `terminal.go`, `terminal_*.go` | What the screen can't do with the terminal: graphics support, size of the cells |
 | `keymap.go` | The keys and the help generated from them |
 | `source.go` | The source of the tests chosen by the settings |
 | `store.go` | What the app needs of the saved data |

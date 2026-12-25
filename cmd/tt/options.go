@@ -38,6 +38,7 @@ type options struct {
 	showAccuracy       bool
 	noSkip             bool
 	blockCursor        bool
+	noSmooth           bool
 	noBackspace        bool
 	blind              bool
 	noTheme            bool

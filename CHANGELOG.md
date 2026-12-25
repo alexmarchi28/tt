@@ -5,6 +5,9 @@ New:
    letters being practiced, 40 by default.
  - 1000 common Russian words (-words 1000ru): the most frequent pronouns,
    prepositions, verbs and adjectives besides the nouns of the ru list.
+ - The cursor glides between the characters on the terminals supporting the
+   kitty graphics protocol (e.g. Ghostty, kitty), in the colour the theme
+   gives to the next word. -nosmooth brings back the cursor of the terminal.
 
 Changed:
  - -adaptive practices the weak pairs of letters costing the most time, those

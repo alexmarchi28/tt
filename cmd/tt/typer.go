@@ -223,7 +223,7 @@ func (t *typer) start(text string, timeLimit time.Duration, startImmediately boo
 	for {
 		t.draw(s)
 
-		ev := t.scr.PollEvent()
+		ev := t.nextEvent()
 		if s.timeUp() { //Whatever happened after the time limit comes too late.
 			return outcomeComplete, s.result()
 		}
@@ -241,6 +241,33 @@ func (t *typer) start(text string, timeLimit time.Duration, startImmediately boo
 				return o, s.result()
 			}
 		default: //The ticks of startTicker only update the screen.
+		}
+	}
+}
+
+// caretFrame is the event asking for the next frame of the caret.
+type caretFrame struct{ tcell.EventTime }
+
+// nextEvent returns the next event of the screen, moving the caret in the
+// meantime.
+func (t *typer) nextEvent() tcell.Event {
+	if t.view.caret == nil {
+		return t.scr.PollEvent()
+	}
+
+	for {
+		var next *time.Timer
+		if t.view.caret.draw() {
+			//Dropped if the event queue is full, as its events draw the caret.
+			next = time.AfterFunc(caretInterval, func() { _ = t.scr.PostEvent(&caretFrame{}) })
+		}
+
+		ev := t.scr.PollEvent()
+		if next != nil {
+			next.Stop()
+		}
+		if _, ok := ev.(*caretFrame); !ok {
+			return ev
 		}
 	}
 }

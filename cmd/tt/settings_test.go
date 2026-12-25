@@ -166,8 +166,8 @@ func TestResolveGroups(t *testing.T) {
 		t.Errorf("words = %+v, want %+v", s.source.words, wantWords)
 	}
 
-	if d := resolveFlags(nil).display; d.theme != "default" || d.themeExplicit || !d.highlightCurrent || !d.highlightNext {
-		t.Errorf("default display = %+v, want the implicit default theme and both highlights", d)
+	if d := resolveFlags(nil).display; d.theme != "default" || d.themeExplicit || !d.highlightCurrent || !d.highlightNext || !d.smoothCursor {
+		t.Errorf("default display = %+v, want the implicit default theme, both highlights and the smooth cursor", d)
 	}
 	if d := resolveFlags([]string{"-nohighlight", "-raw"}).display; d.highlightCurrent || d.highlightNext || d.reflow {
 		t.Errorf("display = %+v, want no highlight and no reflow", d)

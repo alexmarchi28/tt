@@ -42,8 +42,9 @@ type viewOptions struct {
 
 // view draws the frames of tests on the screen, in the colours of a theme.
 type view struct {
-	scr  tcell.Screen
-	opts viewOptions
+	scr   tcell.Screen
+	opts  viewOptions
+	caret *caret // Shown rather than the cursor of the terminal, nil for none.
 
 	defaultStyle        tcell.Style
 	correctStyle        tcell.Style
@@ -51,6 +52,7 @@ type view struct {
 	nextWordStyle       tcell.Style
 	incorrectStyle      tcell.Style
 	incorrectSpaceStyle tcell.Style
+	caretColor          tcell.Color
 }
 
 func newView(scr tcell.Screen, th theme, opts viewOptions) *view {
@@ -85,24 +87,39 @@ func (v *view) setTheme(th theme) {
 	v.nextWordStyle = nextWordStyle
 	v.incorrectStyle = def.Foreground(th.errcol)
 	v.incorrectSpaceStyle = def.Background(th.errcol)
+	v.caretColor = th.hicol3 //Stands out more than hicol2 in most themes.
 }
 
 // clear clears the screen with the background of the theme.
 func (v *view) clear() {
+	v.removeCaret()
 	v.scr.SetStyle(v.defaultStyle)
 	v.scr.Clear()
 }
 
 // sync redraws the whole terminal.
 func (v *view) sync() {
+	v.removeCaret() //Clearing the terminal may delete its image.
 	v.scr.Sync()
+}
+
+// removeCaret removes the caret until the next frame.
+func (v *view) removeCaret() {
+	if v.caret != nil {
+		v.caret.restore()
+	}
 }
 
 func (v *view) draw(f frame) {
 	sw, sh := v.scr.Size()
 
 	v.clearHelpArea(f.help, sw, sh)
-	v.drawText(f)
+	cx, cy := v.drawText(f)
+	if v.caret == nil {
+		v.scr.ShowCursor(cx, cy)
+	} else {
+		v.scr.HideCursor()
+	}
 
 	aw, ah := calcStringDimensions(f.attribution)
 	drawString(v.scr, f.x+f.nc-aw, f.y+f.nr+1, f.attribution, v.defaultStyle)
@@ -124,11 +141,19 @@ func (v *view) draw(f frame) {
 
 	//Potentially inefficient, but seems to be good enough
 	v.scr.Show()
+
+	if cx < 0 || cx >= sw || cy < 0 || cy >= sh {
+		v.removeCaret()
+	} else if v.caret != nil {
+		v.caret.show(cx, cy, v.caretColor)
+	}
 }
 
 // drawText draws the text of the test, styling each character according to
-// what was typed. The character at the pacer is reversed.
-func (v *view) drawText(f frame) {
+// what was typed. The character at the pacer is reversed. It returns the
+// cell of the cursor, (-1, -1) past the end of the text.
+func (v *view) drawText(f frame) (cursorX, cursorY int) {
+	cursorX, cursorY = -1, -1
 	cx, cy := f.x, f.y
 	wordPositions := typing.WordPositions(f.text, f.idx)
 
@@ -140,7 +165,7 @@ func (v *view) drawText(f frame) {
 		}
 
 		if i == f.idx {
-			v.scr.ShowCursor(cx, cy)
+			cursorX, cursorY = cx, cy
 		}
 
 		var style tcell.Style
@@ -165,6 +190,8 @@ func (v *view) drawText(f frame) {
 
 		cx += drawRune(v.scr, cx, cy, r, style)
 	}
+
+	return cursorX, cursorY
 }
 
 // drawLiveStats draws the enabled live statistics above the text.
@@ -266,6 +293,18 @@ func (v *view) drawHelp(help []string, sw, sh int) {
 type cursorShaper interface {
 	typing()  // Uses the cursor shape of typing.
 	restore() // Restores the cursor shape.
+}
+
+// typingCursor returns the cursor shown on tty while typing: a caret gliding
+// between the characters if smooth is set and tty can show it, or else a bar.
+func typingCursor(tty terminal, smooth bool, now func() time.Time) cursorShaper {
+	if smooth {
+		if c, ok := newCaret(tty, now); ok {
+			return c
+		}
+	}
+
+	return ttyCursor{tty}
 }
 
 // ttyCursor shows a bar cursor while typing by writing escape sequences to

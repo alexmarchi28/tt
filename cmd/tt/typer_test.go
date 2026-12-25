@@ -914,6 +914,53 @@ func TestTyperCursorShape(t *testing.T) {
 	}
 }
 
+// The caret glides to the next character without any other key or tick.
+func TestTyperGlidesTheCaret(t *testing.T) {
+	t.Parallel()
+
+	tty := &ttyBuffer{cellW: 16, cellH: 32}
+	clock := newFakeClock()
+	c, _ := newCaret(tty, clock.now)
+	glides := make(chan struct{}, 1)
+	ty, sim := newTestTyper(t, withClock(clock.now), withTick(time.Hour), withCursor(c), withFrameHook(func(f frame) {
+		if f.idx == 1 {
+			glides <- struct{}{}
+		}
+	}))
+	ty.view.caret = c
+
+	done := startTyper(ty, []textgen.Segment{{Text: "abc"}}, -1)
+	x, y := textOrigin(t, sim, "abc")
+
+	waitForCaret := func(want caretAt) {
+		t.Helper()
+
+		last := func() (at caretAt) {
+			if all := caretPixels(tty, 16); len(all) > 0 {
+				at = all[len(all)-1]
+			}
+			return at
+		}
+		if !poll(func() bool { return last() == want }) {
+			t.Fatalf("caret at %v, want %v", last(), want)
+		}
+	}
+
+	waitForCaret(caretAt{y, x*16 - 1})
+	sendKeys(t, sim, "a")
+	<-glides
+	clock.advance(caretGlide / 2)
+	waitForCaret(caretAt{y, x*16 - 1 + 12}) //It slows down on arrival.
+	clock.advance(caretGlide / 2)
+	waitForCaret(caretAt{y, x*16 - 1 + 16})
+
+	sendKeys(t, sim, tcell.KeyEscape)
+	waitOutcome(t, done)
+	if !strings.HasSuffix(tty.String(), "\033_Ga=d,d=I,i=7711,q=2\033\\") {
+		t.Error("the caret is left on the screen once the test ends")
+	}
+}
+
 func TestTyperTab(t *testing.T) {
 	t.Parallel()
 
