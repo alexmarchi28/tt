@@ -70,7 +70,7 @@ func TestKeymapHelp(t *testing.T) {
 	want := []string{
 		"Help",
 		"? - show/hide this help",
-		"Esc - restart the current test",
+		"Esc - start over, with new words or another quote",
 		"C-c - quit",
 		"C-l - redraw the terminal",
 		"Right - next test",

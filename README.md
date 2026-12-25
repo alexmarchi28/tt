@@ -81,7 +81,8 @@ options.
 ## Keys
 
 - `?` shows or hides the keyboard shortcuts help.
-- Pressing `escape` at any point restarts the test.
+- Pressing `escape` at any point starts a new test, with new words or another
+  quote. Files and piped text are typed again from the start.
 - `C-c` exits the test.
 - `C-l` redraws the terminal.
 - `C-backspace`, `Alt-backspace`, or `C-w` delete the previous word when backspace is enabled.

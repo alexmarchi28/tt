@@ -318,7 +318,8 @@ Modify to taste.
 # KEYS
 
   **?: ** Shows or hides the keyboard shortcuts help\
-  **esc: ** Restarts the test\
+  **esc: ** Starts a new test, with new words or another quote. Files and text
+  read from stdin are typed again from the start\
   **C-c: ** Terminates tt\
   **C-l: ** Redraws the terminal\
   **C-backspace: ** Deletes the previous word when backspace is enabled\

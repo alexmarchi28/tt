@@ -135,7 +135,11 @@ func (a *app) run(src textgen.Source) (int, error) {
 			}
 
 			tests.next()
-		case outcomeRestart: //The same test is shown again.
+		case outcomeRestart:
+			//Files and piped text are shown again, rather than skipping a paragraph.
+			if a.kind.Random() {
+				tests.fresh()
+			}
 		case outcomeQuit:
 			return 1, nil
 		}

@@ -81,7 +81,7 @@ func TestAppRecordsCompletedTests(t *testing.T) {
 	a.kind = history.Kind{Mode: "words", Source: "test", Seconds: 30, Punct: true}
 
 	var calls int
-	done := startApp(a, testSequence(&calls, "ab", "cd"))
+	done := startApp(a, testSequence(&calls, "zz", "ab", "cd"))
 	sendKeys(t, sim, "x", tcell.KeyEscape, "ab", "cx")
 
 	if rc := waitExitCode(t, done); rc != 0 {
@@ -106,7 +106,7 @@ func TestAppRecordsCompletedTests(t *testing.T) {
 		t.Errorf("key statistics = %+v, want those of the completed tests", ks)
 	}
 
-	// The mistake of the restarted attempt is not recorded.
+	// The mistake of the abandoned test is not recorded.
 	if mistakes, err := a.store.Mistakes(); err != nil || !reflect.DeepEqual(mistakes, []typing.Mistake{{Word: "cd", Typed: "cx"}}) {
 		t.Errorf("stored mistakes = %v (%v), want [{cd cx}]", mistakes, err)
 	}
@@ -135,6 +135,46 @@ func TestAppNavigation(t *testing.T) {
 	for _, r := range a.results {
 		if r.Mistakes != nil {
 			t.Errorf("unexpected mistakes %v, the wrong test was shown", r.Mistakes)
+		}
+	}
+}
+
+// Escape starts a new test of random text, even after going back to a previous
+// one, while files and piped text are typed again from the start.
+func TestAppEscape(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		mode  string
+		keys  []interface{}
+		calls int
+	}{
+		{history.ModeWords, []interface{}{"a", tcell.KeyEscape, "cd"}, 2},
+		{history.ModeMistakes, []interface{}{"a", tcell.KeyEscape, "cd"}, 2},
+		{history.ModeAdaptive, []interface{}{"a", tcell.KeyEscape, "cd"}, 2},
+		{history.ModeQuotes, []interface{}{"a", tcell.KeyEscape, "cd"}, 2},
+		{history.ModeWords, []interface{}{tcell.KeyRight, tcell.KeyLeft, tcell.KeyEscape, "ef"}, 3},
+		{history.ModeWords, []interface{}{"a", tcell.KeyEscape, tcell.KeyLeft, "ab"}, 2},
+		{history.ModeFile, []interface{}{"a", tcell.KeyEscape, "ab"}, 1},
+		{history.ModeText, []interface{}{"a", tcell.KeyEscape, "ab"}, 1},
+	}
+
+	for _, tc := range tests {
+		opts := resolveFlags(nil)
+		opts.output.noReport = true
+		opts.output.oneShot = true
+		a, sim := newTestApp(t, opts)
+		a.kind = history.Kind{Mode: tc.mode}
+
+		var calls int
+		done := startApp(a, testSequence(&calls, "ab", "cd", "ef"))
+		sendKeys(t, sim, tc.keys...)
+
+		if rc := waitExitCode(t, done); rc != 0 || calls != tc.calls {
+			t.Errorf("%s, %v: exit code %d, %d tests generated, want 0, %d", tc.mode, tc.keys, rc, calls, tc.calls)
+		}
+		if len(a.results) != 1 || a.results[0].Mistakes != nil {
+			t.Errorf("%s, %v: results = %+v, want one test without mistakes", tc.mode, tc.keys, a.results)
 		}
 	}
 }

@@ -71,7 +71,7 @@ func newKeymap(goos string) keymap {
 
 	return keymap{
 		{"?", "show/hide this help", actionToggleHelp, []keyPress{pressRune('?')}},
-		{"Esc", "restart the current test", actionRestart, []keyPress{press(tcell.KeyEscape)}},
+		{"Esc", "start over, with new words or another quote", actionRestart, []keyPress{press(tcell.KeyEscape)}},
 		{"C-c", "quit", actionQuit, []keyPress{press(tcell.KeyCtrlC)}},
 		{"C-l", "redraw the terminal", actionRedraw, []keyPress{press(tcell.KeyCtrlL)}},
 		{"Right", "next test", actionNext, []keyPress{press(tcell.KeyRight)}},

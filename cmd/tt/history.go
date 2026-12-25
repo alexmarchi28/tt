@@ -34,6 +34,11 @@ func (h *testHistory) next() {
 	h.idx++
 }
 
+// fresh moves on to a test not made yet, past those already made.
+func (h *testHistory) fresh() {
+	h.idx = len(h.tests)
+}
+
 // previous goes back to the previous test, if any.
 func (h *testHistory) previous() {
 	if h.idx > 0 {

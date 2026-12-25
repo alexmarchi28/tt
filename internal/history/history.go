@@ -73,6 +73,12 @@ func (k Kind) MadeOfWords() bool {
 	return k.Mode == ModeWords || k.Mode == ModeMistakes || k.Mode == ModeAdaptive
 }
 
+// Random reports whether the text of the tests is chosen at random, rather
+// than given by the user.
+func (k Kind) Random() bool {
+	return k.MadeOfWords() || k.Mode == ModeQuotes
+}
+
 // Result is the outcome of a completed test, as saved.
 type Result struct {
 	Wpm       int     `json:"wpm"`
