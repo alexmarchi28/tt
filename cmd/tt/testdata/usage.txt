@@ -70,7 +70,7 @@ Test Parameters
 Scripting
     -oneshot            Automatically exit after a single run.
     -noreport           Don't show a report at the end of a test.
-    -csv                Print the test results to stdout in the form:
+    -csv                Print the test results to stdout as CSV:
                         [type],[wpm],[cpm],[accuracy],[timestamp].
     -json               Print the test output in JSON, see also -export.
     -raw                Don't reflow STDIN text or show one paragraph at a time.
@@ -96,6 +96,8 @@ Misc
                         (default: us).
     -export DATA        Print the saved results or mistakes (DATA=results or
                         mistakes) as CSV, or as JSON with -json.
+    -completion SHELL   Print the script completing the options and their
+                        values in a shell: bash, fish or zsh.
 
 Version
     -v                  Print the current version.

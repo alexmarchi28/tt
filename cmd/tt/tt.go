@@ -7,6 +7,7 @@ import (
 	"io"
 	"math/rand"
 	"os"
+	"strings"
 	"sync"
 	"time"
 
@@ -143,6 +144,7 @@ var commands = []command{
 	{"stats", false, func(o options) bool { return o.stats }, statsCommand},
 	{"keys", true, func(o options) bool { return o.keys }, keysCommand},
 	{"export", false, func(o options) bool { return o.export != "" }, exportCommand},
+	{"completion", false, func(o options) bool { return o.shell != "" }, completionCommand},
 }
 
 func listCommand(s settings, env environment, deps dependencies) error {
@@ -180,6 +182,15 @@ func keysCommand(s settings, env environment, deps dependencies) error {
 
 func exportCommand(s settings, env environment, deps dependencies) error {
 	return exportData(env.stdout, deps.store, s.export, s.output.format == "json")
+}
+
+func completionCommand(s settings, env environment, _ dependencies) error {
+	write, ok := completions[s.shell]
+	if !ok {
+		return fmt.Errorf("unknown shell %s, use one of: %s", s.shell, strings.Join(sortedKeys(completions), ", "))
+	}
+
+	return write(env.stdout, completedFlags())
 }
 
 // runTests types the tests requested on the command line and returns the

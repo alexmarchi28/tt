@@ -269,6 +269,11 @@ code, are typed with the tab key.
     word tests and whether punctuation and numbers were added. Mistakes are made
     of the word and what was typed instead.
 
+**-completion** *SHELL*\
+
+    Print the script completing the options, and values such as the names of the
+    themes and word lists, in a shell: bash, fish or zsh. See SHELL COMPLETION.
+
 **-v**\
 
     Print the current version.
@@ -300,7 +305,7 @@ tt -stats -quotes en -since 90
 Starts a sequence of tests in which each test consists of a paragraph from war
 and peace starting with paragraph 1.
 ```
-tt ~/war_and_peace.txt -start 1
+tt -start 1 ~/war_and_peace.txt
 ```
 
 Produces a test consisting of 40 random words draw from 
@@ -347,6 +352,20 @@ Modify to taste.
   only applies to the tests made of words, unless -n or -g is given. Its word
   list is also that of -adaptive. A pace of best or avg shows no pacer until
   there is a saved result of the same kind of test.
+
+# SHELL COMPLETION
+
+  In ~/.bashrc:
+
+    eval "$(tt -completion bash)"
+
+  In ~/.zshrc, after compinit:
+
+    source <(tt -completion zsh)
+
+  In ~/.config/fish/config.fish:
+
+    tt -completion fish | source
 
 # PATHS
 

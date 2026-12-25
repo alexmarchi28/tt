@@ -34,6 +34,7 @@ type settings struct {
 	list   string       // Type of resources listed by -list.
 	layout string       // Keyboard layout of -keys.
 	export string       // Data printed by -export.
+	shell  string       // Shell of -completion.
 	filter stats.Filter // Kinds of tests described by -stats.
 	since  string       // Start of the period described by -stats, empty for all time.
 
@@ -139,6 +140,7 @@ func resolve(o options, stdinIsTerminal bool) (settings, error) {
 		list:    o.listType,
 		layout:  o.layout,
 		export:  o.export,
+		shell:   o.shell,
 		filter:  filter,
 		since:   o.since,
 		source:  source,

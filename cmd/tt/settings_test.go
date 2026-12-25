@@ -172,11 +172,12 @@ func TestResolveCommand(t *testing.T) {
 	t.Parallel()
 
 	tests := map[string][]string{
-		"list":   {"-list", "themes"},
-		"v":      {"-v"},
-		"stats":  {"-stats"},
-		"keys":   {"-keys"},
-		"export": {"-export", "results"},
+		"list":       {"-list", "themes"},
+		"v":          {"-v"},
+		"stats":      {"-stats"},
+		"keys":       {"-keys"},
+		"export":     {"-export", "results"},
+		"completion": {"-completion", "bash"},
 	}
 
 	for flag, args := range tests {

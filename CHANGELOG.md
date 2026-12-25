@@ -12,6 +12,8 @@ New:
  - -stats only shows the results of the tests chosen by the options given, e.g.
    -stats -quotes en or -stats -t 30.
  - -since only shows the results of -stats of the last days, or since a date.
+ - -completion prints a script completing the options and their values in bash,
+   fish or zsh.
 
 Changed:
  - A configuration which can't be read, or with unknown options, is reported as
@@ -22,6 +24,8 @@ Changed:
 Fixed:
  - A long list of mistakes no longer pushes the report out of the screen: it is
    wrapped.
+ - The example of -start in the man page gave it after the file, where options
+   are not recognized.
 
 # 1.2.0:
 

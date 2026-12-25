@@ -212,7 +212,7 @@ var flagSections = []flagSection{
 				func(v *flagValues) *bool { return &v.oneShot }),
 			boolFlag("-noreport", "Don't show a report at the end of a test.",
 				func(v *flagValues) *bool { return &v.noReport }),
-			boolFlag("-csv", "Print the test results to stdout in the form:\n"+
+			boolFlag("-csv", "Print the test results to stdout as CSV:\n"+
 				"[type],[wpm],[cpm],[accuracy],[timestamp].",
 				func(v *flagValues) *bool { return &v.csv }),
 			boolFlag("-json", "Print the test output in JSON, see also -export.",
@@ -251,6 +251,9 @@ var flagSections = []flagSection{
 			stringFlag("-export DATA", "", "Print the saved results or mistakes (DATA=results or\n"+
 				"mistakes) as CSV, or as JSON with -json.",
 				func(v *flagValues) *string { return &v.export }),
+			stringFlag("-completion SHELL", "", "Print the script completing the options and their\n"+
+				"values in a shell: bash, fish or zsh.",
+				func(v *flagValues) *string { return &v.shell }),
 		},
 	},
 	{
