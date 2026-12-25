@@ -1,6 +1,10 @@
 package main
 
-import "github.com/gdamore/tcell"
+import (
+	"strings"
+
+	"github.com/gdamore/tcell"
+)
 
 // action is what a key does during a test, other than typing.
 type action int
@@ -50,7 +54,8 @@ type binding struct {
 	presses []keyPress // None for keys handled while typing, only shown in the help.
 }
 
-// keymap holds the keys of a test, from which their help is generated.
+// keymap holds the keys of a test, or of its report, from which their help is
+// generated.
 type keymap []binding
 
 // newKeymap returns the keys of tests on the given operating system.
@@ -84,6 +89,22 @@ func newKeymap(goos string) keymap {
 	}
 }
 
+// newReportKeymap returns the keys of the report of a test. A single test
+// (-oneshot) can't be typed again, tt ending after it.
+func newReportKeymap(oneShot bool) keymap {
+	next := []keyPress{press(tcell.KeyEnter), press(tcell.KeyEscape)}
+	quit := binding{"C-c", "quit", actionQuit, []keyPress{press(tcell.KeyCtrlC)}}
+	if oneShot {
+		return keymap{{"Enter", "finish", actionNext, next}, quit}
+	}
+
+	return keymap{
+		{"Enter", "next test", actionNext, next},
+		{"r", "same test again", actionRestart, []keyPress{pressRune('r')}},
+		quit,
+	}
+}
+
 // action returns the action of the key pressed, keys pressed with exactly
 // the modifiers of a binding taking precedence over keys pressed with any
 // modifiers.
@@ -109,4 +130,14 @@ func (km keymap) help() []string {
 	}
 
 	return lines
+}
+
+// summary returns the help of the keys on a line.
+func (km keymap) summary() string {
+	keys := make([]string, len(km))
+	for i, b := range km {
+		keys[i] = b.keys + ": " + b.help
+	}
+
+	return strings.Join(keys, "   ")
 }

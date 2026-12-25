@@ -262,11 +262,11 @@ func TestTypingStateRecordsKeystrokes(t *testing.T) {
 		{"corrections break the sequence", "ab cd", "x\ba\x17ab", false, []Keystroke{
 			{'a', 'x', 0}, brk, {'a', 'a', 200 * ms}, brk, {'a', 'a', 400 * ms}, {'b', 'b', 500 * ms},
 		}},
-		{"skipped words break the sequence", "ab cd", "a c", false, []Keystroke{{'a', 'a', 0}, brk, {'c', 'c', 200 * ms}}},
+		{"skipped words break the sequence", "ab cd", "a c", false, []Keystroke{{'a', 'a', 0}, {0, ' ', 100 * ms}, {'c', 'c', 200 * ms}}},
 		{"spaces typed without skipping", "ab cd", "a c", true, []Keystroke{{'a', 'a', 0}, {'b', ' ', 100 * ms}, {' ', 'c', 200 * ms}}},
 		{"ignored space", "ab cd", "ab  c", false, []Keystroke{{'a', 'a', 0}, {'b', 'b', 100 * ms}, {' ', ' ', 200 * ms}, {'c', 'c', 400 * ms}}},
 		{"line breaks are not keystrokes", "a\nb", "ab", false, []Keystroke{{'a', 'a', 0}, {'b', 'b', 100 * ms}}},
-		{"space on a tab", "ab\tc", "ab c", false, []Keystroke{{'a', 'a', 0}, {'b', 'b', 100 * ms}, brk, {'c', 'c', 300 * ms}}},
+		{"space on a tab", "ab\tc", "ab c", false, []Keystroke{{'a', 'a', 0}, {'b', 'b', 100 * ms}, {0, ' ', 200 * ms}, {'c', 'c', 300 * ms}}},
 	}
 
 	for _, tc := range tests {

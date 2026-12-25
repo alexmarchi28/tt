@@ -26,6 +26,12 @@ usage: tt \[OPTION\]... \[FILE\]
   list, quote file or file, with the same time limit, number of words,
   punctuation and numbers.
 
+  The raw WPM counts every character typed, including the wrong ones and those
+  deleted afterwards. Tests of at least 5 seconds also show the consistency, how
+  even the raw speed was from one second to the next (100% for a constant
+  speed), and a chart of the raw speed over the test if the terminal is large
+  enough.
+
 # OPTIONS
 
 ## Modes
@@ -334,6 +340,13 @@ Modify to taste.
   **left** Move to the previous test.\
   **C-n: ** Switch to the next theme and briefly show its name\
   **C-p: ** Switch to the previous theme and briefly show its name.
+
+  In the report at the end of a test:
+
+  **enter: ** Moves on to the next test, like esc\
+  **r: ** Starts the same test again, unless -oneshot is given. Letters are
+  ignored during the first second, not to take the end of the typing for it\
+  **C-c: ** Terminates tt
 
 # AUTHOR
 

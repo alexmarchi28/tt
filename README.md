@@ -69,10 +69,10 @@ cursor glides between the characters, see `-glide` and `-nosmooth`.
 By default 50 words from the top 1000 words in the English language are used to
 constitute the test. Custom text can be supplied by piping arbitrary text to the
 program. Each paragraph in the input is shown as a separate segment of the text.
-At the end of each test a report shows your speed, accuracy and mistakes, and
-whether you set a new personal best for that kind of test: the same word list,
-quote file or file, with the same time limit, number of words, punctuation and
-numbers.
+At the end of each test a report shows your speed, accuracy, consistency and
+mistakes, a chart of your speed over the test, and whether you set a new
+personal best for that kind of test: the same word list, quote file or file,
+with the same time limit, number of words, punctuation and numbers.
 See `man tt` or `man.md` for a complete description and a comprehensive set of
 options.
 
@@ -88,6 +88,9 @@ options.
 - `left` moves to the previous test.
 - `C-n` switches to the next theme and briefly shows its name.
 - `C-p` switches to the previous theme and briefly shows its name.
+
+In the report at the end of a test, `enter` (or `escape`) moves on to the next
+test, `r` starts the same test again and `C-c` exits.
 
 ## Examples
 
