@@ -125,9 +125,11 @@ var flagSections = []flagSection{
 	{
 		title: "Word Mode (also applies to -mistakes and -adaptive)",
 		flags: []flagSpec{
-			intFlag("-n GROUPSZ", 50, "Sets the number of words which constitute a group.",
+			intFlag("-n GROUPSZ", 50, "Sets the number of words which constitute a group\n"+
+				"(default: 50).",
 				func(v *flagValues) *int { return &v.n }),
-			intFlag("-g NGROUPS", 1, "Sets the number of groups which constitute a test.",
+			intFlag("-g NGROUPS", 1, "Sets the number of groups which constitute a test\n"+
+				"(default: 1).",
 				func(v *flagValues) *int { return &v.g }),
 			boolFlag("-punct", "Turn the words into sentences with capital letters\n"+
 				"and punctuation.",
@@ -176,7 +178,8 @@ var flagSections = []flagSection{
 		title: "Test Parameters",
 		flags: []flagSpec{
 			intFlag("-t SECONDS", -1, "Terminate the test after the given number of seconds.\n"+
-				"Word tests have enough words to last until then.",
+				"Word tests have enough words to last until then, and\n"+
+				"last 30 seconds unless -t, -n or -g is given.",
 				func(v *flagValues) *int { return &v.timeout }),
 			boolFlag("-noskip", "Disable word skipping when space is pressed.",
 				func(v *flagValues) *bool { return &v.noSkip }),

@@ -22,8 +22,10 @@ Modes
     a mode or a file is given.
 
 Word Mode (also applies to -mistakes and -adaptive)
-    -n GROUPSZ          Sets the number of words which constitute a group.
-    -g NGROUPS          Sets the number of groups which constitute a test.
+    -n GROUPSZ          Sets the number of words which constitute a group
+                        (default: 50).
+    -g NGROUPS          Sets the number of groups which constitute a test
+                        (default: 1).
     -punct              Turn the words into sentences with capital letters
                         and punctuation.
     -numbers            Replace some of the words with numbers.
@@ -50,7 +52,8 @@ Aesthetics
 
 Test Parameters
     -t SECONDS          Terminate the test after the given number of seconds.
-                        Word tests have enough words to last until then.
+                        Word tests have enough words to last until then, and
+                        last 30 seconds unless -t, -n or -g is given.
     -noskip             Disable word skipping when space is pressed.
     -nobackspace        Disable the backspace key.
     -blind              Don't show mistakes while typing, they are still

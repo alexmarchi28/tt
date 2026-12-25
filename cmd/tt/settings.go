@@ -125,7 +125,7 @@ func resolve(o options, stdinIsTerminal bool) (settings, error) {
 			reflow:           !o.raw,
 		},
 		rules: ruleSettings{
-			timeout:     o.timeout,
+			timeout:     timeLimit(o, source.kind),
 			noSkip:      o.noSkip,
 			noBackspace: o.noBackspace,
 			blind:       o.blind,
@@ -185,7 +185,6 @@ func resolveSource(o options, stdinIsTerminal bool) (sourceSettings, error) {
 	}
 
 	s := sourceSettings{
-		words:          newWordOptions(o),
 		focus:          o.focus,
 		startParagraph: o.startParagraph,
 		raw:            o.raw,
@@ -212,6 +211,9 @@ func resolveSource(o options, stdinIsTerminal bool) (sourceSettings, error) {
 	if s.path != "" {
 		s.kind.Source = filepath.Base(s.path)
 	}
+
+	o.timeout = timeLimit(o, s.kind)
+	s.words = newWordOptions(o)
 	s.kind = withVariant(s.kind, o)
 
 	return s, nil
@@ -242,6 +244,16 @@ func adaptiveWordList(opts options) string {
 	}
 
 	return defaultWordList
+}
+
+// timeLimit returns the time limit of the tests of kind k, -1 for none. Tests
+// made of words are timed unless their number of words is given.
+func timeLimit(o options, k history.Kind) time.Duration {
+	if k.MadeOfWords() && !o.given["t"] && !o.given["n"] && !o.given["g"] {
+		return defaultTimeLimit
+	}
+
+	return o.timeout
 }
 
 // newWordOptions returns the options of word tests given on the command line.
@@ -278,6 +290,10 @@ func withVariant(k history.Kind, opts options) history.Kind {
 
 // defaultWordList is the word list of word tests unless -words is given.
 const defaultWordList = "1000en"
+
+// defaultTimeLimit is the time limit of the tests made of words unless -t, -n
+// or -g is given.
+const defaultTimeLimit = 30 * time.Second
 
 // fastestCpm is a speed beyond the reach of any typist (500 wpm), at which
 // timed word tests still don't run out of words.

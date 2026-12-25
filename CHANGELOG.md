@@ -10,6 +10,9 @@ New:
    gives to the next word. -nosmooth brings back the cursor of the terminal.
 
 Changed:
+ - Word tests (including -mistakes and -adaptive) last 30 seconds by default,
+   rather than 50 words. -n or -g make a test of a given number of words as
+   before: tt -n 50 is the previous default.
  - -adaptive practices the weak pairs of letters costing the most time, those
    frequent in the word list, and judges the pairs typed a few times
    cautiously, rather than chasing rare pairs missed once.

@@ -10,10 +10,10 @@ usage: tt \[OPTION\]... \[FILE\]
 
 # DESCRIPTION
 
-  By default tt creates a test consisting of 50 randomly generated words from
-  the top 1000 words in the English language. If provided with a path, tt will
-  use the given file as input treating each paragraph as a separate segment of
-  the test. The program will automatically keep track of your position in the
+  By default tt creates a test lasting 30 seconds, consisting of randomly
+  generated words from the top 1000 words in the English language. If provided
+  with a path, tt will use the given file as input treating each paragraph as a
+  separate segment of the test. The program will automatically keep track of your position in the
   file so subsequent invocations on the same path will place you at the most
   recent paragraph (-start 0 can be used to reset your position).  
   
@@ -66,11 +66,13 @@ drills, 0 only favours the words with weak pairs.
 
 -n *GROUPSZ*
 
-: Sets the number of words which constitute a group.
+: Sets the number of words which constitute a group (default: 50). The test has
+no time limit unless -t is given.
 
 -g *NGROUPS*
 
-: Sets the number of groups which constitute a test.
+: Sets the number of groups which constitute a test (default: 1). The test has
+no time limit unless -t is given.
 
 -punct
 
@@ -133,7 +135,8 @@ drills, 0 only favours the words with weak pairs.
 
 : Terminate the test after the given number of seconds. Word tests (including
 -mistakes and -adaptive) have enough words to last until then, -g only sets
-the least number of groups.
+the least number of groups. They last 30 seconds unless -t, -n or -g is given.
+The other tests have no time limit by default.
 
 -noskip
 

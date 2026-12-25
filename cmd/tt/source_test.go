@@ -97,7 +97,7 @@ func TestNewTestGenerator(t *testing.T) {
 		check           func(t *testing.T, segments []textgen.Segment)
 		kind            history.Kind
 	}{
-		{"default", nil, "", true, wordsPerSegment(50), history.Kind{Mode: "words", Source: "1000en", Words: 50}},
+		{"default", nil, "", true, lastsAtLeast(30*time.Second, 50), history.Kind{Mode: "words", Source: "1000en", Seconds: 30}},
 		{"word list", []string{"-words", "200en", "-n", "3", "-g", "2"}, "", true, wordsPerSegment(3, 3), history.Kind{Mode: "words", Source: "200en", Words: 6}},
 		{"quotes", []string{"-quotes", "en"}, "", true, func(t *testing.T, segments []textgen.Segment) {
 			if len(segments) != 1 || segments[0].Text == "" {
