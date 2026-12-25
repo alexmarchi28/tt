@@ -13,9 +13,6 @@ New:
    typed. The lines fade in and out, unless -nosmooth or -notheme is given.
 
 Changed:
- - Word tests (including -mistakes and -adaptive) last 30 seconds by default,
-   rather than 50 words. -n or -g make a test of a given number of words as
-   before: tt -n 50 is the previous default.
  - Escape starts a new test, with new words or another quote, rather than
    restarting the current one. Files and text read from stdin are still typed
    again from the start.

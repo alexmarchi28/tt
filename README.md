@@ -66,11 +66,9 @@ cursor glides between the characters, see `-nosmooth`.
 
 # Usage
 
-By default the test lasts 30 seconds and is made of words from the top 1000
-words in the English language. `-t` changes its duration, while `-n` makes a
-test of a given number of words without a time limit. Custom text can be
-supplied by piping arbitrary text to the program. Each paragraph in the input is
-shown as a separate segment of the text.
+By default 50 words from the top 1000 words in the English language are used to
+constitute the test. Custom text can be supplied by piping arbitrary text to the
+program. Each paragraph in the input is shown as a separate segment of the text.
 At the end of each test a report shows your speed, accuracy and mistakes, and
 whether you set a new personal best for that kind of test: the same word list,
 quote file or file, with the same time limit, number of words, punctuation and
@@ -99,7 +97,6 @@ options.
  - `tt -adaptive` Practices the words containing the pairs of letters you miss or type slowly (`-focus 70 -n 20` for a short drill on them).
  - `tt -n 10 -g 5` produces a test consisting of 50 randomly drawn words in 5 groups of 10 words each.
  - `tt -punct -numbers` adds capital letters, punctuation and numbers to the words.
- - `tt -n 50` produces a test consisting of 50 randomly drawn words, without a time limit.
  - `tt -t 10` starts a timed test lasting 10 seconds.
  - `tt -pace 70` shows a pacer typing at 70 wpm to keep up with.
  - `tt -t 30 -pace best` races a pacer at your personal best on 30 second tests (`-pace avg` for your recent average).
@@ -117,7 +114,7 @@ what can be achieved.
  - `curl http://api.quotable.io/random|jq '[.text=.content|.attribution=.author]'|tt -quotes -` Produces a test consisting of a random quote.
  - `alias ttd='tt -csv >> ~/wpm.csv'` Creates an alias called ttd which keeps a log of progress in your home directory`.
 
-The default behaviour is equivalent to `tt -t 30`.
+The default behaviour is equivalent to `tt -n 50`.
 
 See `-help` for an exhaustive list of options.
 

@@ -32,12 +32,12 @@ func TestResolveMode(t *testing.T) {
 		kind            history.Kind
 		path            string
 	}{
-		{"default", nil, true, history.Kind{Mode: "words", Source: "1000en", Seconds: 30}, "1000en"},
-		{"word list", []string{"-words", "dir/200en"}, true, history.Kind{Mode: "words", Source: "200en", Seconds: 30}, "dir/200en"},
+		{"default", nil, true, history.Kind{Mode: "words", Source: "1000en", Words: 50}, "1000en"},
+		{"word list", []string{"-words", "dir/200en"}, true, history.Kind{Mode: "words", Source: "200en", Words: 50}, "dir/200en"},
 		{"quotes", []string{"-quotes", "en"}, true, history.Kind{Mode: "quotes", Source: "en"}, "en"},
-		{"mistakes", []string{"-mistakes"}, true, history.Kind{Mode: "mistakes", Seconds: 30}, ""},
-		{"adaptive", []string{"-adaptive"}, true, history.Kind{Mode: "adaptive", Source: "1000en", Seconds: 30, Focus: 40}, "1000en"},
-		{"adaptive word list", []string{"-adaptive", "-words", "200en"}, true, history.Kind{Mode: "adaptive", Source: "200en", Seconds: 30, Focus: 40}, "200en"},
+		{"mistakes", []string{"-mistakes"}, true, history.Kind{Mode: "mistakes", Words: 50}, ""},
+		{"adaptive", []string{"-adaptive"}, true, history.Kind{Mode: "adaptive", Source: "1000en", Words: 50, Focus: 40}, "1000en"},
+		{"adaptive word list", []string{"-adaptive", "-words", "200en"}, true, history.Kind{Mode: "adaptive", Source: "200en", Words: 50, Focus: 40}, "200en"},
 		{"file", []string{"dir/book.txt"}, true, history.Kind{Mode: "file", Source: "book.txt"}, "dir/book.txt"},
 		{"stdin", nil, false, history.Kind{Mode: "text"}, ""},
 		{"file over stdin", []string{"book.txt"}, false, history.Kind{Mode: "file", Source: "book.txt"}, "book.txt"},
@@ -60,8 +60,8 @@ func TestResolveMode(t *testing.T) {
 	}
 }
 
-// Tests made of words last 30 seconds unless their time limit or number of
-// words is given, the other ones have no time limit unless one is given.
+// Tests have no time limit unless one is given, those made of words having 50
+// of them by default.
 func TestResolveTimeLimit(t *testing.T) {
 	t.Parallel()
 
@@ -71,11 +71,11 @@ func TestResolveTimeLimit(t *testing.T) {
 		timeout         time.Duration
 		words           int // Of the kind of test.
 	}{
-		{nil, true, 30 * time.Second, 0},
-		{[]string{"-words", "200en", "-punct", "-numbers"}, true, 30 * time.Second, 0},
-		{[]string{"-mistakes"}, true, 30 * time.Second, 0},
-		{[]string{"-adaptive", "-focus", "70"}, true, 30 * time.Second, 0},
-		{[]string{"-words", "200en"}, false, 30 * time.Second, 0},
+		{nil, true, -1, 50},
+		{[]string{"-words", "200en", "-punct", "-numbers"}, true, -1, 50},
+		{[]string{"-mistakes"}, true, -1, 50},
+		{[]string{"-adaptive", "-focus", "70"}, true, -1, 50},
+		{[]string{"-words", "200en"}, false, -1, 50},
 		{[]string{"-n", "50"}, true, -1, 50},
 		{[]string{"-g", "2"}, true, -1, 100},
 		{[]string{"-adaptive", "-n", "20"}, true, -1, 20},
