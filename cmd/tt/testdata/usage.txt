@@ -47,6 +47,9 @@ Aesthetics
                         gliding between them on the terminals supporting the
                         kitty graphics protocol, and scroll the words without
                         fading the lines.
+    -glide MS           How long the cursor takes to glide to the next
+                        character, in milliseconds from 1 to 1000. It is
+                        remembered (default: 90).
     -bold               Embolden typed text.
 
 Test Parameters

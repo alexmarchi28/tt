@@ -169,6 +169,9 @@ func runTests(s settings, env environment, deps dependencies) (int, error) {
 			s.display.theme = rememberedTheme
 		}
 	}
+	if !s.display.glideExplicit {
+		s.display.glide = loadRememberedGlide(st)
+	}
 
 	//Checked before typing a test whose result could not be saved.
 	stored, err := st.Results()
@@ -195,7 +198,7 @@ func runTests(s settings, env environment, deps dependencies) (int, error) {
 		//Fails on windows, where tt is still mostly usable via tcell.
 		if tty, err := env.openTTY(); err == nil {
 			defer func() { _ = tty.Close() }()
-			cursor = typingCursor(tty, s.display.smoothCursor, env.now)
+			cursor = typingCursor(tty, s.display, env.now)
 		}
 	}
 
@@ -220,8 +223,8 @@ func runTests(s settings, env environment, deps dependencies) (int, error) {
 	rc, runErr := a.run(tests)
 	restore()
 
-	if err := a.saveTheme(); err != nil {
-		_, _ = fmt.Fprintf(env.stderr, "WARNING: could not save theme selection: %v\n", err)
+	if err := a.saveConfig(); err != nil {
+		_, _ = fmt.Fprintf(env.stderr, "WARNING: could not save the configuration: %v\n", err)
 	}
 	if err := writeResults(env.stdout, a.results, s.output.format); err != nil {
 		return 0, err

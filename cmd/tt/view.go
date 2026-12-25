@@ -369,10 +369,10 @@ type cursorShaper interface {
 }
 
 // typingCursor returns the cursor shown on tty while typing: a caret gliding
-// between the characters if smooth is set and tty can show it, or else a bar.
-func typingCursor(tty terminal, smooth bool, now func() time.Time) cursorShaper {
-	if smooth {
-		if c, ok := newCaret(tty, now); ok {
+// between the characters if d asks for it and tty can show it, or else a bar.
+func typingCursor(tty terminal, d displaySettings, now func() time.Time) cursorShaper {
+	if d.smoothCursor {
+		if c, ok := newCaret(tty, d.glide, now); ok {
 			return c
 		}
 	}

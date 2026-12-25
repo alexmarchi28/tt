@@ -38,11 +38,12 @@ type app struct {
 	typer    *typer
 	reporter reporter
 	results  []result
-	theme    string // Theme to remember on exit, empty if none.
+	theme    string        // Theme to remember on exit, empty if none.
+	glide    time.Duration // Duration of the glide of the cursor to remember.
 }
 
 func newApp(scr tcell.Screen, s settings, deps appDeps) (*app, error) {
-	a := &app{rules: s.rules, output: s.output, kind: s.source.kind, store: deps.store, now: deps.now}
+	a := &app{rules: s.rules, output: s.output, kind: s.source.kind, store: deps.store, now: deps.now, glide: s.display.glide}
 	res, display := deps.resources, s.display
 
 	opts := []typerOption{
@@ -206,11 +207,17 @@ func (a *app) record(res testResult) (personalBest, error) {
 	return personalBest{}, nil
 }
 
-// saveTheme remembers the theme selected last, if any.
-func (a *app) saveTheme() error {
+// saveConfig remembers the theme selected last and the glide of the cursor,
+// which don't change with -notheme.
+func (a *app) saveConfig() error {
 	if a.theme == "" {
 		return nil
 	}
 
-	return a.store.SaveConfig(store.Config{Theme: a.theme})
+	cfg := store.Config{Theme: a.theme}
+	if a.glide != defaultGlide {
+		cfg.Glide = int(a.glide / time.Millisecond)
+	}
+
+	return a.store.SaveConfig(cfg)
 }

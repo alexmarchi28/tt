@@ -7,7 +7,9 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/alexmarchi28/tt/internal/store"
 	"github.com/gdamore/tcell"
 )
 
@@ -35,7 +37,7 @@ func newTestCaret(t *testing.T) (*caret, *ttyBuffer, *fakeClock) {
 	t.Helper()
 
 	tty, clock := &ttyBuffer{cellW: 16, cellH: 32}, newFakeClock()
-	c, ok := newCaret(tty, clock.now)
+	c, ok := newCaret(tty, defaultGlide, clock.now)
 	if !ok {
 		t.Fatal("no caret on a terminal supporting graphics")
 	}
@@ -46,7 +48,7 @@ func newTestCaret(t *testing.T) (*caret, *ttyBuffer, *fakeClock) {
 func TestCaretNeedsGraphics(t *testing.T) {
 	t.Parallel()
 
-	if _, ok := newCaret(&ttyBuffer{}, newFakeClock().now); ok {
+	if _, ok := newCaret(&ttyBuffer{}, defaultGlide, newFakeClock().now); ok {
 		t.Error("caret on a terminal without graphics")
 	}
 }
@@ -66,12 +68,12 @@ func TestCaretGlides(t *testing.T) {
 
 	show(2, 1, false) // Appears at once.
 	show(3, 1, true)
-	clock.advance(caretGlide / 2)
+	clock.advance(defaultGlide / 2)
 	c.draw()
 	show(4, 1, true) // Goes on from where it is.
-	clock.advance(caretGlide / 2)
+	clock.advance(defaultGlide / 2)
 	c.draw()
-	clock.advance(caretGlide / 2)
+	clock.advance(defaultGlide / 2)
 	if c.draw() {
 		t.Error("still gliding after the time of a glide")
 	}
@@ -82,6 +84,47 @@ func TestCaretGlides(t *testing.T) {
 	want := []caretAt{{1, 31}, {1, 43}, {1, 58}, {1, 63}, {2, 0}, {2, 31}}
 	if got := caretPixels(tty, 16); !reflect.DeepEqual(got, want) {
 		t.Errorf("caret at %v, want %v", got, want)
+	}
+}
+
+// A caret takes the time it is given to reach another character.
+func TestCaretGlideDuration(t *testing.T) {
+	t.Parallel()
+
+	for _, glide := range []time.Duration{time.Millisecond, 200 * time.Millisecond, time.Second} {
+		clock := newFakeClock()
+		c, _ := newCaret(&ttyBuffer{cellW: 16, cellH: 32}, glide, clock.now)
+		c.show(0, 0, tcell.ColorRed)
+		c.show(1, 0, tcell.ColorRed)
+
+		clock.advance(glide - time.Nanosecond)
+		if !c.draw() {
+			t.Errorf("a glide of %v ended early", glide)
+		}
+		clock.advance(time.Nanosecond)
+		if c.draw() {
+			t.Errorf("a glide of %v goes on", glide)
+		}
+	}
+}
+
+func TestRememberedGlide(t *testing.T) {
+	t.Parallel()
+
+	s := newTestStore(t)
+	if got := loadRememberedGlide(s); got != defaultGlide {
+		t.Errorf("without a config file got %v, want the default", got)
+	}
+
+	for saved, want := range map[int]time.Duration{
+		0: defaultGlide, 1: time.Millisecond, 150: 150 * time.Millisecond, 1000: time.Second, -5: defaultGlide, 1001: defaultGlide,
+	} {
+		if err := s.SaveConfig(store.Config{Glide: saved}); err != nil {
+			t.Fatal(err)
+		}
+		if got := loadRememberedGlide(s); got != want {
+			t.Errorf("with %d saved got %v, want %v", saved, got, want)
+		}
 	}
 }
 

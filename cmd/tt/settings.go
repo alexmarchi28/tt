@@ -50,6 +50,8 @@ type displaySettings struct {
 	highlightNext    bool
 	blockCursor      bool
 	smoothCursor     bool // Whether the cursor glides, if the terminal allows it.
+	glide            time.Duration
+	glideExplicit    bool // Whether -glide was given, rather than remembered.
 	showWpm          bool
 	showAccuracy     bool
 	maxLineLen       int
@@ -99,6 +101,11 @@ func resolve(o options, stdinIsTerminal bool) (settings, error) {
 	if o.csv && o.json {
 		return settings{}, notTogether([]string{"-csv", "-json"})
 	}
+	for _, name := range []string{"nosmooth", "blockcursor", "notheme"} { //The cursor doesn't glide with these.
+		if o.given["glide"] && o.given[name] {
+			return settings{}, notTogether([]string{"-glide", "-" + name})
+		}
+	}
 
 	source, err := resolveSource(o, stdinIsTerminal)
 	if err != nil {
@@ -126,6 +133,8 @@ func resolve(o options, stdinIsTerminal bool) (settings, error) {
 			highlightNext:    !(o.noHighlightNext || o.noHighlight),
 			blockCursor:      o.blockCursor,
 			smoothCursor:     !(o.noSmooth || o.blockCursor || o.noTheme), //The caret has a colour of the theme.
+			glide:            o.glide,
+			glideExplicit:    o.given["glide"],
 			showWpm:          o.showWpm,
 			showAccuracy:     o.showAccuracy,
 			maxLineLen:       o.maxLineLen,

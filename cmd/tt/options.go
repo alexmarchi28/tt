@@ -19,6 +19,7 @@ type options struct {
 	pace           int           // 0 for no pacer.
 	focus          int           // Percentage of the words of -adaptive with the pairs practiced.
 	paceTarget     string        // -pace best or avg, see paceFromResults.
+	glide          time.Duration // How long the cursor takes to reach another character.
 
 	listType  string
 	layout    string
@@ -84,6 +85,8 @@ func parseArgs(args []string, stdout, stderr io.Writer) (options, error) {
 		opts.timeout = time.Duration(v.timeout) * time.Second
 	}
 
+	opts.glide = time.Duration(v.glide) * time.Millisecond
+
 	if wpm, err := strconv.Atoi(v.pace); err == nil {
 		opts.pace = wpm
 	} else {
@@ -110,6 +113,8 @@ func (o options) validate() error {
 		return errors.New("-pace must be a speed in wpm, best or avg")
 	case o.focus < 0 || o.focus > 100:
 		return errors.New("-focus must be between 0 and 100")
+	case !validGlide(o.glide):
+		return errors.New("-glide must be between 1 and 1000, see -nosmooth to disable it")
 	}
 
 	return nil

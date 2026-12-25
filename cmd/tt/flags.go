@@ -4,6 +4,7 @@ import (
 	"flag"
 	"fmt"
 	"strings"
+	"time"
 )
 
 // flagValues are the values of the flags, before parseArgs converts the
@@ -11,6 +12,7 @@ import (
 type flagValues struct {
 	options
 	timeout int    // -t, in seconds.
+	glide   int    // -glide, in milliseconds.
 	pace    string // -pace, a speed or a target.
 }
 
@@ -169,6 +171,10 @@ var flagSections = []flagSection{
 				"kitty graphics protocol, and scroll the words without\n"+
 				"fading the lines.",
 				func(v *flagValues) *bool { return &v.noSmooth }),
+			intFlag("-glide MS", int(defaultGlide/time.Millisecond), "How long the cursor takes to glide to the next\n"+
+				"character, in milliseconds from 1 to 1000. It is\n"+
+				"remembered (default: 90).",
+				func(v *flagValues) *int { return &v.glide }),
 			boolFlag("-bold", "Embolden typed text.",
 				func(v *flagValues) *bool { return &v.bold }),
 		},

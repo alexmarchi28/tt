@@ -920,7 +920,7 @@ func TestTyperGlidesTheCaret(t *testing.T) {
 
 	tty := &ttyBuffer{cellW: 16, cellH: 32}
 	clock := newFakeClock()
-	c, _ := newCaret(tty, clock.now)
+	c, _ := newCaret(tty, defaultGlide, clock.now)
 	glides := make(chan struct{}, 1)
 	ty, sim := newTestTyper(t, withClock(clock.now), withTick(time.Hour), withCursor(c), withFrameHook(func(f frame) {
 		if f.idx == 1 {
@@ -949,9 +949,9 @@ func TestTyperGlidesTheCaret(t *testing.T) {
 	waitForCaret(caretAt{y, x*16 - 1})
 	sendKeys(t, sim, "a")
 	<-glides
-	clock.advance(caretGlide / 2)
+	clock.advance(defaultGlide / 2)
 	waitForCaret(caretAt{y, x*16 - 1 + 12}) //It slows down on arrival.
-	clock.advance(caretGlide / 2)
+	clock.advance(defaultGlide / 2)
 	waitForCaret(caretAt{y, x*16 - 1 + 16})
 
 	sendKeys(t, sim, tcell.KeyEscape)

@@ -343,6 +343,8 @@ func TestCLIRejectsInvalidNumbers(t *testing.T) {
 		{[]string{"-pace", "fast"}, "-pace must be a speed in wpm, best or avg"},
 		{[]string{"-focus", "-1"}, "-focus must be between 0 and 100"},
 		{[]string{"-focus", "101"}, "-focus must be between 0 and 100"},
+		{[]string{"-glide", "0"}, "-glide must be between 1 and 1000, see -nosmooth to disable it"},
+		{[]string{"-glide", "1001"}, "-glide must be between 1 and 1000, see -nosmooth to disable it"},
 	}
 
 	for _, tc := range tests {

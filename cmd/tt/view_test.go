@@ -192,7 +192,7 @@ func TestViewDrawsTheCaret(t *testing.T) {
 	v, sim := newTestView(t, defaultViewOptions)
 	tty := &ttyBuffer{cellW: 16, cellH: 32}
 	clock := newFakeClock()
-	v.caret, _ = newCaret(tty, clock.now)
+	v.caret, _ = newCaret(tty, defaultGlide, clock.now)
 
 	// draw draws a frame and returns the images created and removed for it.
 	draw := func(f frame) (created, removed int) {

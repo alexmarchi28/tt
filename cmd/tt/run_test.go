@@ -255,6 +255,34 @@ func TestRunShowsTheCaret(t *testing.T) {
 	}
 }
 
+// The duration given to -glide is remembered by the next runs along with the
+// theme, until another one is given.
+func TestRunRemembersTheGlide(t *testing.T) {
+	t.Parallel()
+
+	home := t.TempDir()
+	for _, tc := range []struct {
+		args []string
+		want store.Config
+	}{
+		{nil, store.Config{Theme: "default"}},
+		{[]string{"-glide", "150", "-theme", "nord"}, store.Config{Theme: "nord", Glide: 150}},
+		{nil, store.Config{Theme: "nord", Glide: 150}},
+		{[]string{"-nosmooth"}, store.Config{Theme: "nord", Glide: 150}},
+		{[]string{"-notheme"}, store.Config{Theme: "nord", Glide: 150}},
+		{[]string{"-glide", "90"}, store.Config{Theme: "nord"}},
+	} {
+		r := &testRun{home: home}
+		done := r.start(t, "hi", append([]string{"-oneshot", "-noreport"}, tc.args...)...)
+		sendKeys(t, r.sim, "hi")
+		waitExitCode(t, done)
+
+		if got, err := r.store(t).Config(); err != nil || got != tc.want {
+			t.Errorf("after tt %s: configuration %+v, %v, want %+v", strings.Join(tc.args, " "), got, err, tc.want)
+		}
+	}
+}
+
 // An outcome which can't be saved ends the session with an error rather than
 // a crash, the results typed so far still being printed.
 func TestRunReportsSaveErrors(t *testing.T) {

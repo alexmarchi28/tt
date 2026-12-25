@@ -120,6 +120,12 @@ drills, 0 only favours the words with weak pairs.
   kitty, unless -notheme or -blockcursor is given. The lines scrolling in and
   out of timed word tests also stop fading.
 
+-glide *MS*
+
+: How long the cursor takes to glide to the next character, in milliseconds
+  from 1 to 1000 (default: 90). If omitted, tt reuses the last duration given,
+  saved in ~/.config/tt/config.json.
+
 -bold
 
 : Embolden typed text.
@@ -306,7 +312,7 @@ Modify to taste.
   /etc/tt/words\
   /etc/tt/themes
 
-  The last selected theme is stored in:
+  The last selected theme and duration of -glide are stored in:
 
   ~/.config/tt/config.json
 

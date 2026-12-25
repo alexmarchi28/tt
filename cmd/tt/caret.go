@@ -11,8 +11,11 @@ import (
 )
 
 const (
-	// caretGlide is how long the caret takes to reach another character.
-	caretGlide = 90 * time.Millisecond
+	// defaultGlide is how long the caret takes to reach another character
+	// unless configured, see -glide.
+	defaultGlide = 90 * time.Millisecond
+	maxGlide     = time.Second
+
 	// caretInterval is the interval between the frames of a glide, short
 	// enough for a 120 Hz display.
 	caretInterval = 8 * time.Millisecond
@@ -29,8 +32,9 @@ const (
 // It writes to the terminal behind the back of the screen, so it must be used
 // by the goroutine drawing the screen, once the screen is shown.
 type caret struct {
-	tty terminal
-	now func() time.Time
+	tty   terminal
+	glide time.Duration // How long it takes to reach another character.
+	now   func() time.Time
 
 	color        tcell.Color
 	cellW, cellH int // Size of a cell in pixels.
@@ -42,14 +46,30 @@ type caret struct {
 	drawn    int // Pixel the caret was last drawn at, -1 for none.
 }
 
-// newCaret returns a caret drawn on tty, or false if tty can't show it. It
-// must be called before a screen starts reading from the terminal.
-func newCaret(tty terminal, now func() time.Time) (*caret, bool) {
+// newCaret returns a caret drawn on tty which glides for the given time, or
+// false if tty can't show it. It must be called before a screen starts reading
+// from the terminal.
+func newCaret(tty terminal, glide time.Duration, now func() time.Time) (*caret, bool) {
 	if _, _, ok := tty.cellSize(); !ok || !tty.supportsGraphics() {
 		return nil, false
 	}
 
-	return &caret{tty: tty, now: now}, true
+	return &caret{tty: tty, glide: glide, now: now}, true
+}
+
+// loadRememberedGlide returns the duration given last to -glide, or the default
+// one if there is none or it isn't valid.
+func loadRememberedGlide(st configStore) time.Duration {
+	cfg, err := st.Config()
+	if err != nil || !validGlide(time.Duration(cfg.Glide)*time.Millisecond) {
+		return defaultGlide
+	}
+
+	return time.Duration(cfg.Glide) * time.Millisecond
+}
+
+func validGlide(d time.Duration) bool {
+	return d >= time.Millisecond && d <= maxGlide
 }
 
 // typing does nothing, the caret appears once shown.
@@ -120,11 +140,11 @@ func (c *caret) draw() (gliding bool) {
 // whether it is still gliding.
 func (c *caret) position(now time.Time) (x float64, gliding bool) {
 	elapsed := now.Sub(c.start)
-	if c.from == c.to || elapsed >= caretGlide {
+	if c.from == c.to || elapsed >= c.glide {
 		return c.to, false
 	}
 
-	left := 1 - float64(elapsed)/float64(caretGlide)
+	left := 1 - float64(elapsed)/float64(c.glide)
 	return c.to - (c.to-c.from)*left*left, true //Slows down on arrival.
 }
 

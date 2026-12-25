@@ -126,6 +126,9 @@ func TestResolveRejectsConflicts(t *testing.T) {
 		{[]string{"-adaptive", "book.txt"}, "-adaptive and FILE can't be used together"},
 		{[]string{"a.txt", "b.txt"}, "only one FILE can be typed at a time"},
 		{[]string{"-focus", "70"}, "-focus only applies to -adaptive"},
+		{[]string{"-glide", "150", "-nosmooth"}, "-glide and -nosmooth can't be used together"},
+		{[]string{"-glide", "150", "-blockcursor"}, "-glide and -blockcursor can't be used together"},
+		{[]string{"-glide", "150", "-notheme"}, "-glide and -notheme can't be used together"},
 		{[]string{"-stats", "-keys"}, "-stats and -keys can't be used together"},
 		{[]string{"-list", "themes", "-export", "results"}, "-list and -export can't be used together"},
 		{[]string{"-list", "colours"}, "unknown resource type colours, use one of: quotes, themes, words"},
@@ -151,6 +154,8 @@ func TestResolveAcceptsValidOptions(t *testing.T) {
 		{"-pace", "avg"},
 		{"-adaptive", "-focus", "0"},
 		{"-adaptive", "-focus", "100"},
+		{"-glide", "1"},
+		{"-glide", "1000"},
 		{"-list", "words"},
 		{"-keys", "-layout", "it"},
 		{"-export", "results", "-json"},
@@ -195,7 +200,7 @@ func TestResolveGroups(t *testing.T) {
 	wantDisplay := displaySettings{
 		theme: "nord", themeExplicit: true, opaqueBg: true, bold: true,
 		highlightCurrent: true, blockCursor: true, showWpm: true, showAccuracy: true,
-		maxLineLen: 60, maxLines: scrolledLines, smoothScroll: true, reflow: true,
+		glide: defaultGlide, maxLineLen: 60, maxLines: scrolledLines, smoothScroll: true, reflow: true,
 	}
 	if s.display != wantDisplay {
 		t.Errorf("display = %+v, want %+v", s.display, wantDisplay)
@@ -225,6 +230,9 @@ func TestResolveGroups(t *testing.T) {
 		if d := resolveFlags([]string{flag}).display; d.smoothScroll || d.smoothCursor {
 			t.Errorf("display with %s = %+v, want nothing smooth", flag, d)
 		}
+	}
+	if d := resolveFlags([]string{"-glide", "150"}).display; d.glide != 150*time.Millisecond || !d.glideExplicit {
+		t.Errorf("display = %+v, want an explicit glide of 150 ms", d)
 	}
 	if r := resolveFlags([]string{"-pace", "70"}).rules; r.pace != 70 || r.paceTarget != "" {
 		t.Errorf("rules = %+v, want a pace of 70 wpm", r)

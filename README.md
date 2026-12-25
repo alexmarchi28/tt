@@ -62,7 +62,7 @@ make && sudo make install
 
 Best served on a terminal with truecolor and cursor shape support (e.g kitty, iterm).
 On the ones supporting the kitty graphics protocol (e.g. Ghostty, kitty) the
-cursor glides between the characters, see `-nosmooth`.
+cursor glides between the characters, see `-glide` and `-nosmooth`.
 
 # Usage
 
@@ -126,7 +126,8 @@ preloaded themes and word lists can be found in `words/` and `themes/` and are
 accessible by default using the respective flags.
 
 When no `-theme` flag is supplied, tt reuses the last selected theme saved in
-`~/.config/tt/config.json`.
+`~/.config/tt/config.json`. The same goes for `-glide`, e.g. `tt -glide 150` for
+a slower cursor from now on.
 
 Completed tests are saved automatically, and `tt -stats` reads the saved
 history to show your progress.

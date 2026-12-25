@@ -17,6 +17,7 @@ import (
 // Config is the configuration remembered between runs.
 type Config struct {
 	Theme string `json:"theme,omitempty"`
+	Glide int    `json:"glide,omitempty"` // Duration of the glide of the cursor in milliseconds, 0 for the default.
 }
 
 // The files of JSON in its data directory.
