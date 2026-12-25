@@ -423,23 +423,27 @@ func TestAppRecordsTheTimeOfTests(t *testing.T) {
 	}
 }
 
-// fakeReporter records the reports shown, asking to quit on the quitAt-th
-// (from 1, never if 0).
+// fakeReporter records the reports shown and makes the given choices, then
+// moves on.
 type fakeReporter struct {
-	reports []string
-	quitAt  int
+	reports []report
+	choices []outcome
 }
 
-func (r *fakeReporter) show(report string) (quit bool) {
-	r.reports = append(r.reports, report)
-	return len(r.reports) == r.quitAt
+func (r *fakeReporter) show(rep report) outcome {
+	r.reports = append(r.reports, rep)
+	if len(r.reports) > len(r.choices) {
+		return outcomeNext
+	}
+
+	return r.choices[len(r.reports)-1]
 }
 
 func TestAppReportsCompletedTests(t *testing.T) {
 	t.Parallel()
 
 	a, sim := newTestApp(t, resolveFlags(nil))
-	rep := &fakeReporter{quitAt: 2}
+	rep := &fakeReporter{choices: []outcome{outcomeNext, outcomeQuit}}
 	a.reporter = rep
 
 	done := startApp(a, func() []textgen.Segment { return []textgen.Segment{{Text: "ab", Attribution: "Someone"}} })
@@ -448,8 +452,42 @@ func TestAppReportsCompletedTests(t *testing.T) {
 	if rc := waitExitCode(t, done); rc != 1 {
 		t.Errorf("exit code = %d, want 1 as the report asked to quit", rc)
 	}
-	if len(rep.reports) != 2 || !strings.Contains(rep.reports[0], "Attribution: Someone") {
-		t.Errorf("reports = %q, want two reports with the attribution", rep.reports)
+	if len(rep.reports) != 2 || rep.reports[0].attribution != "Someone" {
+		t.Errorf("reports = %+v, want two reports with the attribution", rep.reports)
+	}
+}
+
+// The same test can be typed again from its report, unless a single one was
+// requested.
+func TestAppRepeatsTests(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		oneShot bool
+		keys    []interface{}
+		calls   int
+		results int
+	}{
+		{false, []interface{}{"ab", "ab", "cd"}, 3, 3},
+		{true, []interface{}{"ab"}, 1, 1},
+	} {
+		opts := resolveFlags(nil)
+		opts.output.oneShot = tc.oneShot
+		a, sim := newTestApp(t, opts)
+		a.reporter = &fakeReporter{choices: []outcome{outcomeRestart}}
+
+		var calls int
+		done := startApp(a, testSequence(&calls, "ab", "cd"))
+		sendKeys(t, sim, tc.keys...)
+
+		if rc := waitExitCode(t, done); rc != 0 || calls != tc.calls || len(a.results) != tc.results {
+			t.Errorf("one shot %t: exit code %d, %d tests generated, %d results, want 0, %d, %d", tc.oneShot, rc, calls, len(a.results), tc.calls, tc.results)
+		}
+		for _, r := range a.results {
+			if r.Mistakes != nil {
+				t.Errorf("one shot %t: unexpected mistakes %v, the wrong test was shown", tc.oneShot, r.Mistakes)
+			}
+		}
 	}
 }
 

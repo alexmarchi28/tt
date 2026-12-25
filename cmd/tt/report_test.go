@@ -126,10 +126,12 @@ func TestFormatReport(t *testing.T) {
 	}{
 		{"plain", testResult{duration: time.Minute, correctChars: 250, correctKeys: 10}, "", personalBest{}, "" +
 			"WPM:         50\n" +
+			"Raw WPM:     0\n" +
 			"CPM:         250\n" +
 			"Accuracy:    100.00%"},
 		{"mistakes and attribution", res, "Someone", personalBest{}, "" +
 			"WPM:         60\n" +
+			"Raw WPM:     0\n" +
 			"CPM:         300\n" +
 			"Accuracy:    97.50%\n" +
 			"Mistakes:    alpha, beta\n" +
@@ -139,6 +141,7 @@ func TestFormatReport(t *testing.T) {
 			"New personal best! (previous best: 55 wpm)\n" +
 			"\n" +
 			"WPM:         60\n" +
+			"Raw WPM:     0\n" +
 			"CPM:         300\n" +
 			"Accuracy:    97.50%\n" +
 			"Mistakes:    alpha, beta"},
@@ -146,44 +149,176 @@ func TestFormatReport(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := formatReport(tc.res, tc.attribution, tc.best); got != tc.want {
+			if got := formatReport(tc.res, tc.attribution, tc.best).layout("", 80, 24); got != tc.want {
 				t.Errorf("got\n%s\nwant\n%s", got, tc.want)
 			}
 		})
 	}
 }
 
-// The report is shown in the colours of the theme, and centered again when
-// the screen is resized.
+// longResult returns the result of a test typed at 60 wpm for the given
+// duration, every tenth character being wrong and corrected.
+func longResult(duration time.Duration) testResult {
+	r := testResult{duration: duration}
+	for at := time.Duration(0); at < duration; at += 200 * time.Millisecond {
+		k := typing.Keystroke{Expected: 'a', Typed: 'a', At: at}
+		if len(r.keystrokes)%10 == 9 {
+			k.Typed = 'x'
+			r.wrongKeys++
+		} else {
+			r.correctKeys++
+			r.correctChars++
+		}
+		r.keystrokes = append(r.keystrokes, k)
+	}
+
+	return r
+}
+
+func TestFormatReportOfLongTests(t *testing.T) {
+	t.Parallel()
+
+	r := formatReport(longResult(20*time.Second), "", personalBest{})
+
+	want := "WPM:         54\nRaw WPM:     60\nCPM:         270\nAccuracy:    90.00%\nConsistency: 100%"
+	if r.summary != want {
+		t.Errorf("summary\n%s\nwant\n%s", r.summary, want)
+	}
+	if len(r.chart) == 0 {
+		t.Error("no chart of the speed")
+	}
+}
+
+func TestFormatReportWrapsMistakes(t *testing.T) {
+	t.Parallel()
+
+	res := testResult{duration: time.Second}
+	for i := 0; i < 20; i++ {
+		res.mistakes = append(res.mistakes, typing.Mistake{Word: "mistake"})
+	}
+
+	lines := strings.Split(formatReport(res, "", personalBest{}).summary, "\n")[4:]
+	if len(lines) != 4 {
+		t.Fatalf("mistakes on %d lines, want 4:\n%s", len(lines), strings.Join(lines, "\n"))
+	}
+	for i, line := range lines {
+		prefix := strings.Repeat(" ", reportLabelWidth)
+		if i == 0 {
+			prefix = "Mistakes:    "
+		}
+		if !strings.HasPrefix(line, prefix+"mistake") || len(line) > reportLabelWidth+reportMistakesWidth {
+			t.Errorf("line %q, want it aligned and at most %d characters long", line, reportLabelWidth+reportMistakesWidth)
+		}
+	}
+}
+
+// The chart is left out of small screens, and then the help of the keys.
+func TestReportLayout(t *testing.T) {
+	t.Parallel()
+
+	r := report{"WPM: 50\nCPM: 250", []string{"60 │██████", "50 │██████", "   └──────"}, "Someone"}
+	const (
+		text  = "WPM: 50\nCPM: 250\n\n"
+		chart = "60 │██████\n50 │██████\n   └──────\n\n"
+		by    = "Attribution: Someone"
+		help  = "\n\nEnter: next"
+	)
+
+	for _, tc := range []struct {
+		sw, sh int
+		want   string
+	}{
+		{80, 24, text + chart + by + help},
+		{11, 10, text + chart + by + help},
+		{10, 10, text + chart + by},
+		{9, 10, text + by},
+		{80, 9, text + by + help},
+		{80, 6, text + by + help},
+		{80, 5, text + by},
+		{80, 1, text + by},
+	} {
+		if got := r.layout("Enter: next", tc.sw, tc.sh); got != tc.want {
+			t.Errorf("%dx%d: got\n%s\nwant\n%s", tc.sw, tc.sh, got, tc.want)
+		}
+	}
+}
+
+// startReport shows r in the background with a clock which only moves when
+// told to. What the user chose is delivered on the returned channel.
+func startReport(v *view, clock *fakeClock, oneShot bool, r report) <-chan outcome {
+	done := make(chan outcome, 1)
+	go func() { done <- screenReporter{v, newReportKeymap(oneShot), clock.now}.show(r) }()
+	return done
+}
+
+func waitChoice(t *testing.T, done <-chan outcome) outcome {
+	t.Helper()
+
+	select {
+	case o := <-done:
+		return o
+	case <-time.After(testWait):
+		t.Fatal("the report was not closed")
+	}
+
+	return -1
+}
+
+// The report is centered again when the screen is resized.
 func TestShowReport(t *testing.T) {
 	t.Parallel()
 
-	sim := newSimScreen(t)
-	sim.SetSize(40, 10)
-	style := tcell.StyleDefault.Foreground(testFg).Background(testBg)
+	v, sim := newTestView(t, defaultViewOptions)
+	resizeScreen(t, sim, 60, 10)
+	done := startReport(v, newFakeClock(), false, report{summary: "WPM: 50\nCPM: 250"})
 
-	done := make(chan bool, 1)
-	go func() { done <- showReport(sim, "WPM: 50\nCPM: 250", style) }()
-
-	waitForScreenText(t, sim, "WPM: 50", true)
-	if line := screenLine(sim, 4); line != strings.Repeat(" ", 16)+"WPM: 50" {
+	// The help of the keys is 49 characters long.
+	waitForScreenText(t, sim, "Enter: next test   r: same test again   C-c: quit", true)
+	if line := screenLine(sim, 3); line != strings.Repeat(" ", 5)+"WPM: 50" {
 		t.Errorf("report line = %q, want it centered", line)
 	}
-	if fg, bg, _ := cellColors(sim, 0, 0); fg != testFg || bg != testBg {
-		t.Errorf("background drawn in (%v, %v), want the colours of the theme", fg, bg)
-	}
 
-	resizeScreen(t, sim, 20, 6)
-	waitFor(t, sim, func() bool { return screenLine(sim, 2) == strings.Repeat(" ", 6)+"WPM: 50" })
+	// Too low for the help.
+	resizeScreen(t, sim, 20, 2)
+	waitFor(t, sim, func() bool { return screenLine(sim, 0) == strings.Repeat(" ", 6)+"WPM: 50" })
 
 	sendKeys(t, sim, tcell.KeyEscape)
-	select {
-	case quit := <-done:
-		if quit {
-			t.Error("escape asked to quit")
+	if o := waitChoice(t, done); o != outcomeNext {
+		t.Errorf("outcome after escape = %d, want %d", o, outcomeNext)
+	}
+}
+
+func TestReportKeys(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name    string
+		oneShot bool
+		keys    []interface{}
+		want    outcome
+	}{
+		{"enter", false, []interface{}{tcell.KeyEnter}, outcomeNext},
+		{"escape", false, []interface{}{tcell.KeyEscape}, outcomeNext},
+		{"r", false, []interface{}{"r"}, outcomeRestart},
+		{"C-c", false, []interface{}{tcell.KeyCtrlC}, outcomeQuit},
+		{"other keys", false, []interface{}{"x ", tcell.KeyLeft, "r"}, outcomeRestart},
+		{"r with -oneshot", true, []interface{}{"r", tcell.KeyEnter}, outcomeNext},
+	} {
+		v, sim := newTestView(t, defaultViewOptions)
+		clock := newFakeClock()
+		done := startReport(v, clock, tc.oneShot, report{summary: "WPM: 50"})
+		waitForScreenText(t, sim, "WPM: 50", true)
+
+		// Characters typed when the time was up are not meant for the report.
+		sendKeys(t, sim, "r")
+		resizeScreen(t, sim, 70, 20) //Handled after the key.
+		waitFor(t, sim, func() bool { return strings.Contains(screenLine(sim, 8), "WPM: 50") })
+		clock.advance(reportGrace)
+
+		sendKeys(t, sim, tc.keys...)
+		if o := waitChoice(t, done); o != tc.want {
+			t.Errorf("%s: outcome %d, want %d", tc.name, o, tc.want)
 		}
-	case <-time.After(testWait):
-		t.Fatal("the report was not closed")
 	}
 }
 
@@ -193,9 +328,7 @@ func TestScreenReporter(t *testing.T) {
 
 	v, sim := newTestView(t, defaultViewOptions)
 	v.setTheme(theme{testHi, testHi2, testHi3, testHi, testHi, testErrCol, testBg})
-
-	done := make(chan bool, 1)
-	go func() { done <- screenReporter{v}.show("WPM: 50") }()
+	done := startReport(v, newFakeClock(), false, report{summary: "WPM: 50"})
 
 	waitForScreenText(t, sim, "WPM: 50", true)
 	if fg, bg, _ := cellColors(sim, 0, 0); fg != testHi || bg != testHi2 {
@@ -203,14 +336,7 @@ func TestScreenReporter(t *testing.T) {
 	}
 
 	sendKeys(t, sim, tcell.KeyCtrlC)
-	select {
-	case quit := <-done:
-		if !quit {
-			t.Error("C-c did not ask to quit")
-		}
-	case <-time.After(testWait):
-		t.Fatal("the report was not closed")
-	}
+	waitChoice(t, done)
 }
 
 // Printing the results leaves them as they are, so that they can be shared.

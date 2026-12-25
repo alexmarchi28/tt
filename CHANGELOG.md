@@ -1,3 +1,16 @@
+# 1.3.0:
+
+New:
+ - The report shows the raw WPM, counting every character typed, the consistency
+   of the speed and a chart of the speed over the test, for tests of at least 5
+   seconds.
+ - In the report, enter moves on to the next test and r starts the same test
+   again. The keys are shown below the report.
+
+Fixed:
+ - A long list of mistakes no longer pushes the report out of the screen: it is
+   wrapped.
+
 # 1.2.0:
 
 New:

@@ -108,7 +108,7 @@ func newApp(scr tcell.Screen, s settings, deps appDeps) (*app, error) {
 // screen unless they were disabled.
 func (a *app) useTyper(ty *typer) {
 	a.typer = ty
-	a.reporter = screenReporter{ty.view}
+	a.reporter = screenReporter{ty.view, newReportKeymap(a.output.oneShot), a.now}
 	if a.output.noReport {
 		a.reporter = noReporter{}
 	}
@@ -138,11 +138,15 @@ func (a *app) run(src textgen.Source) (int, error) {
 		case outcomePrevious:
 			tests.previous()
 		case outcomeComplete:
-			if stop, rc, err := a.complete(test, res); stop {
-				return rc, err
+			choice, err := a.complete(test, res)
+			switch {
+			case err != nil || choice == outcomeQuit:
+				return 1, err
+			case a.output.oneShot:
+				return 0, nil
+			case choice == outcomeNext:
+				tests.next()
 			}
-
-			tests.next()
 		case outcomeRestart:
 			//Files and piped text are shown again, rather than skipping a paragraph.
 			if a.kind.Random() {
@@ -154,23 +158,15 @@ func (a *app) run(src textgen.Source) (int, error) {
 	}
 }
 
-// complete records and reports a completed test. It tells whether the app
-// must stop, with its exit code: the outcome can't be saved, the user quit
-// from the report, or a single test was requested.
-func (a *app) complete(test []textgen.Segment, res testResult) (stop bool, rc int, err error) {
+// complete records and reports a completed test, and returns what the user
+// chose to do from the report, see reporter.
+func (a *app) complete(test []textgen.Segment, res testResult) (outcome, error) {
 	best, err := a.record(res)
 	if err != nil {
-		return true, 1, err
+		return outcomeQuit, err
 	}
 
-	if quit := a.reporter.show(formatReport(res, attributionOf(test), best)); quit {
-		return true, 1, nil
-	}
-	if a.output.oneShot {
-		return true, 0, nil
-	}
-
-	return false, 0, nil
+	return a.reporter.show(formatReport(res, attributionOf(test), best)), nil
 }
 
 // attributionOf returns the attribution of a test made of a single text, such

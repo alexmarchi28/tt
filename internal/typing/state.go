@@ -20,7 +20,7 @@ type State struct {
 // Keystroke is a key pressed to type a character of the text.
 type Keystroke struct {
 	Expected rune          // The character of the text, 0 for a break in the sequence (a correction or a skipped word).
-	Typed    rune          // The character typed.
+	Typed    rune          // The character typed, a space for a skipped word and 0 for a correction.
 	At       time.Duration // Time since the start of the test.
 }
 
@@ -93,7 +93,7 @@ func (s *State) Type(r rune, skipWord bool, at time.Duration) {
 		if s.idx == start && s.text[s.idx] == ' ' {
 			s.keystrokes = append(s.keystrokes, Keystroke{' ', ' ', at})
 		} else {
-			s.keystrokes = append(s.keystrokes, Keystroke{})
+			s.keystrokes = append(s.keystrokes, Keystroke{0, ' ', at})
 		}
 
 		if s.idx < len(s.text) {
