@@ -1,4 +1,4 @@
-# Unreleased:
+# 1.2.0:
 
 New:
  - -focus sets the percentage of the words of -adaptive with the pairs of
