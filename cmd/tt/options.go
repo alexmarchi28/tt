@@ -31,6 +31,8 @@ type options struct {
 
 	given map[string]bool // The flags given, rather than left to their default.
 
+	defaultWords string // Word list of the tests made of words without -words, empty for defaultWordList.
+
 	mistakes           bool
 	adaptive           bool
 	punct              bool

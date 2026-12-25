@@ -17,6 +17,7 @@ type memStore struct {
 	keys       keystats.Stats
 	paragraphs map[string]int
 	config     store.Config
+	options    map[string]interface{}
 	err        error
 }
 
@@ -76,6 +77,8 @@ func (s *memStore) SaveConfig(cfg store.Config) error {
 	}
 	return s.err
 }
+
+func (s *memStore) Options() (map[string]interface{}, error) { return s.options, s.err }
 
 // newTestStore returns a store of its own to the calling test, in an empty
 // home directory.

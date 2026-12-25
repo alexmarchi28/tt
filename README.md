@@ -128,8 +128,24 @@ and used in conjunction with the `-theme` and `-words` flags. A list of
 preloaded themes and word lists can be found in `words/` and `themes/` and are
 accessible by default using the respective flags.
 
+The defaults of most options can be set in `~/.config/tt/config.json`, by the
+name of their flag, and are overridden by the command line (e.g.
+`-showwpm=false`, or `-t -1` for no time limit):
+
+```json
+{
+  "words": "1000it",
+  "t": 30,
+  "showwpm": true,
+  "layout": "it"
+}
+```
+
+The time limit only applies to the tests made of words, not to quotes, files or
+piped text. See `man tt` for the options which can be set.
+
 When no `-theme` flag is supplied, tt reuses the last selected theme saved in
-`~/.config/tt/config.json`. The same goes for `-glide`, e.g. `tt -glide 150` for
+the same file. The same goes for `-glide`, e.g. `tt -glide 150` for
 a slower cursor from now on.
 
 Completed tests are saved automatically, and `tt -stats` reads the saved
@@ -165,6 +181,7 @@ In `cmd/tt`:
 | `terminal.go`, `terminal_*.go` | What the screen can't do with the terminal: graphics support, size of the cells |
 | `keymap.go` | The keys and the help generated from them |
 | `source.go` | The source of the tests chosen by the settings |
+| `config.go` | The options configured and the ones remembered |
 | `store.go` | What the app needs of the saved data |
 | `stats.go` | Printing `-stats` and `-keys` |
 | `export.go` | `-export` |

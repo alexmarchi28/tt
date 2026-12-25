@@ -4,6 +4,7 @@
 package store
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -14,7 +15,8 @@ import (
 	"github.com/alexmarchi28/tt/internal/typing"
 )
 
-// Config is the configuration remembered between runs.
+// Config is the part of the configuration remembered between runs, the rest
+// being written by the user, see JSON.Options.
 type Config struct {
 	Theme string `json:"theme,omitempty"`
 	Glide int    `json:"glide,omitempty"` // Duration of the glide of the cursor in milliseconds, 0 for the default.
@@ -148,8 +150,73 @@ func (s *JSON) Config() (Config, error) {
 	return cfg, err
 }
 
+// Options returns the options written by the user in the configuration, by
+// name, besides those of Config. Numbers are of type json.Number.
+func (s *JSON) Options() (map[string]interface{}, error) {
+	fail := func(err error) (map[string]interface{}, error) {
+		return nil, fmt.Errorf("could not read the configuration in %s: %v, fix or remove the file", s.configPath(), err)
+	}
+
+	//Also checks the types of the values of Config.
+	if _, err := s.Config(); os.IsNotExist(err) {
+		return nil, nil
+	} else if err != nil {
+		return fail(err)
+	}
+
+	b, err := os.ReadFile(s.configPath())
+	if err != nil {
+		return fail(err)
+	}
+
+	var options map[string]interface{}
+	d := json.NewDecoder(bytes.NewReader(b))
+	d.UseNumber()
+	if err := d.Decode(&options); err != nil {
+		return fail(err)
+	}
+	for _, name := range configKeys {
+		delete(options, name)
+	}
+
+	return options, nil
+}
+
+// configKeys are the names of the values of Config.
+var configKeys = []string{"theme", "glide"}
+
+// SaveConfig saves cfg, keeping the options written by the user. The file is
+// left as it is if cfg didn't change.
 func (s *JSON) SaveConfig(cfg Config) error {
-	return writeValue(s.configPath(), cfg)
+	if saved, err := s.Config(); err == nil && saved == cfg {
+		return nil
+	}
+
+	var values map[string]json.RawMessage
+	if err := readValue(s.configPath(), &values); err != nil && !os.IsNotExist(err) {
+		return err //Rather than losing what the user wrote.
+	}
+	if values == nil {
+		values = map[string]json.RawMessage{}
+	}
+
+	for _, name := range configKeys {
+		delete(values, name)
+	}
+	b, err := json.Marshal(cfg)
+	if err != nil {
+		return err
+	}
+	if err := json.Unmarshal(b, &values); err != nil { //Adds the values of cfg.
+		return err
+	}
+
+	b, err = json.MarshalIndent(values, "", "  ")
+	if err != nil {
+		return err
+	}
+
+	return replaceFile(s.configPath(), append(b, '\n'))
 }
 
 func readValue(path string, o interface{}) error {
@@ -162,15 +229,20 @@ func readValue(path string, o interface{}) error {
 	return json.Unmarshal(b, o)
 }
 
-// writeValue stores o as JSON in path, creating its directory if needed. The
-// value is written to a temporary file which then replaces path, so that an
-// interrupted write never leaves a truncated file behind.
+// writeValue stores o as JSON in path, see replaceFile.
 func writeValue(path string, o interface{}) error {
 	b, err := json.Marshal(o)
 	if err != nil {
 		return err
 	}
 
+	return replaceFile(path, b)
+}
+
+// replaceFile writes b to path, creating its directory if needed. It is written
+// to a temporary file which then replaces path, so that an interrupted write
+// never leaves a truncated file behind.
+func replaceFile(path string, b []byte) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
 		return err
 	}

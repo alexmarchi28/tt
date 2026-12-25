@@ -12,7 +12,8 @@ import (
 	"github.com/alexmarchi28/tt/internal/textgen"
 )
 
-// defaultWordList is the word list of word tests unless -words is given.
+// defaultWordList is the word list of word tests unless -words is given or
+// another one is configured.
 const defaultWordList = "1000en"
 
 // scrolledLines is the number of lines shown at once by the timed tests made of
@@ -80,6 +81,7 @@ type ruleSettings struct {
 	blind       bool
 	pace        int    // 0 for no pacer.
 	paceTarget  string // -pace best or avg, see stats.Pace.
+	paceGiven   bool   // Whether -pace was given, rather than configured.
 }
 
 // outputSettings say what is shown and printed once the tests are done.
@@ -114,10 +116,14 @@ func resolve(o options, stdinIsTerminal bool) (settings, error) {
 		return settings{}, err
 	}
 
-	source, err := resolveSource(o, stdinIsTerminal)
+	mode, path, err := requestedMode(o, stdinIsTerminal)
 	if err != nil {
 		return settings{}, err
 	}
+	if !o.given["t"] && !(history.Kind{Mode: mode}).MadeOfWords() {
+		o.timeout = -1 //The configured time limit would cut the other texts short.
+	}
+	source := resolveSource(o, mode, path)
 
 	return settings{
 		command: cmd,
@@ -133,6 +139,7 @@ func resolve(o options, stdinIsTerminal bool) (settings, error) {
 			blind:       o.blind,
 			pace:        o.pace,
 			paceTarget:  o.paceTarget,
+			paceGiven:   o.given["pace"],
 		},
 		output: outputSettings{noReport: o.noReport, oneShot: o.oneShot, format: outputFormat(o)},
 	}, nil
@@ -200,14 +207,14 @@ func requestedCommand(o options) (*command, error) {
 	return cmd, nil
 }
 
-// resolveSource resolves the mode of the tests and what their text is made
-// of.
-func resolveSource(o options, stdinIsTerminal bool) (sourceSettings, error) {
+// requestedMode returns the mode of the tests requested, and the path of the
+// word list, quote file or file typed if any.
+func requestedMode(o options, stdinIsTerminal bool) (mode, path string, err error) {
 	if len(o.files) > 1 {
-		return sourceSettings{}, errors.New("only one FILE can be typed at a time")
+		return "", "", errors.New("only one FILE can be typed at a time")
 	}
 	if o.given["focus"] && !o.adaptive {
-		return sourceSettings{}, errors.New("-focus only applies to -adaptive")
+		return "", "", errors.New("-focus only applies to -adaptive")
 	}
 
 	//The modes requested, -words being the word list of -adaptive.
@@ -227,10 +234,33 @@ func resolveSource(o options, stdinIsTerminal bool) (sourceSettings, error) {
 		modes = append(modes, "FILE")
 	}
 	if len(modes) > 1 {
-		return sourceSettings{}, notTogether(modes)
+		return "", "", notTogether(modes)
 	}
 
+	switch {
+	case o.adaptive:
+		return history.ModeAdaptive, wordList(o), nil
+	case o.wordFile != "":
+		return history.ModeWords, wordList(o), nil
+	case o.quoteFile != "":
+		return history.ModeQuotes, o.quoteFile, nil
+	case o.mistakes:
+		return history.ModeMistakes, "", nil
+	case len(o.files) > 0:
+		return history.ModeFile, o.files[0], nil
+	case !stdinIsTerminal:
+		return history.ModeText, "", nil
+	default:
+		return history.ModeWords, wordList(o), nil
+	}
+}
+
+// resolveSource resolves what the text of the tests of the given mode is made
+// of.
+func resolveSource(o options, mode, path string) sourceSettings {
 	s := sourceSettings{
+		kind:           history.Kind{Mode: mode},
+		path:           path,
 		words:          newWordOptions(o),
 		focus:          o.focus,
 		startParagraph: o.startParagraph,
@@ -238,29 +268,12 @@ func resolveSource(o options, stdinIsTerminal bool) (sourceSettings, error) {
 		multi:          o.multi,
 	}
 
-	switch {
-	case o.adaptive:
-		s.kind.Mode, s.path = history.ModeAdaptive, adaptiveWordList(o)
-	case o.wordFile != "":
-		s.kind.Mode, s.path = history.ModeWords, o.wordFile
-	case o.quoteFile != "":
-		s.kind.Mode, s.path = history.ModeQuotes, o.quoteFile
-	case o.mistakes:
-		s.kind.Mode = history.ModeMistakes
-	case len(o.files) > 0:
-		s.kind.Mode, s.path = history.ModeFile, o.files[0]
-	case !stdinIsTerminal:
-		s.kind.Mode = history.ModeText
-	default:
-		s.kind.Mode, s.path = history.ModeWords, defaultWordList
-	}
-
 	if s.path != "" {
 		s.kind.Source = filepath.Base(s.path)
 	}
 	s.kind = withVariant(s.kind, o)
 
-	return s, nil
+	return s
 }
 
 // notTogether returns the error of options which can't be used together.
@@ -281,10 +294,13 @@ func outputFormat(o options) string {
 	return ""
 }
 
-// adaptiveWordList returns the word list of adaptive tests.
-func adaptiveWordList(opts options) string {
-	if opts.wordFile != "" {
-		return opts.wordFile
+// wordList returns the word list of the tests made of words.
+func wordList(o options) string {
+	switch {
+	case o.wordFile != "":
+		return o.wordFile
+	case o.defaultWords != "":
+		return o.defaultWords
 	}
 
 	return defaultWordList
