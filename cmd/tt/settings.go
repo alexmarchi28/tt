@@ -31,9 +31,11 @@ const fastestCpm = 2500
 type settings struct {
 	command *command // nil for typing tests.
 
-	list   string // Type of resources listed by -list.
-	layout string // Keyboard layout of -keys.
-	export string // Data printed by -export.
+	list   string       // Type of resources listed by -list.
+	layout string       // Keyboard layout of -keys.
+	export string       // Data printed by -export.
+	filter stats.Filter // Kinds of tests described by -stats.
+	since  string       // Start of the period described by -stats, empty for all time.
 
 	source  sourceSettings
 	display displaySettings
@@ -125,11 +127,20 @@ func resolve(o options, stdinIsTerminal bool) (settings, error) {
 	}
 	source := resolveSource(o, mode, path)
 
+	var filter stats.Filter
+	if o.stats {
+		if filter, err = kindFilter(o); err != nil {
+			return settings{}, err
+		}
+	}
+
 	return settings{
 		command: cmd,
 		list:    o.listType,
 		layout:  o.layout,
 		export:  o.export,
+		filter:  filter,
+		since:   o.since,
 		source:  source,
 		display: resolveDisplay(o, source.kind),
 		rules: ruleSettings{
@@ -150,6 +161,10 @@ func resolve(o options, stdinIsTerminal bool) (settings, error) {
 func checkConflicts(o options) error {
 	if o.csv && o.json {
 		return notTogether([]string{"-csv", "-json"})
+	}
+
+	if o.since != "" && !o.stats {
+		return errors.New("-since only applies to -stats")
 	}
 
 	for _, name := range []string{"nosmooth", "blockcursor", "notheme"} { //The cursor doesn't glide with these.

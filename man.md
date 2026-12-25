@@ -235,6 +235,19 @@ code, are typed with the tab key.
     quotes, file..., time limit, number of words, punctuation and numbers) and
     most mistyped words.
 
+    The options choosing the tests (-words, -quotes, -mistakes, -adaptive, a
+    file, -t, -n, -g, -punct, -numbers and -focus) only show the results of
+    these tests, e.g. -stats -words 1000it -t 30. Only the options given count:
+    -t 30 alone shows every test of 30 seconds, -punct=false those without
+    punctuation. The most mistyped words, saved without their test, are then
+    left out.
+
+**-since** *DAYS*|*DATE*\
+
+    Only show the results of -stats of the last days, today included, or since a
+    date such as 2026-01-31. The chart shows the whole period, each column
+    standing for several days if it is longer than 60 days.
+
 **-keys**\
 
     Print how accurately and quickly each key is typed on a keyboard, from the
@@ -277,6 +290,11 @@ tt -words words.txt -n 10
 Prints statistics about the saved results.
 ```
 tt -stats
+```
+
+Prints statistics about the quotes typed in the last 90 days.
+```
+tt -stats -quotes en -since 90
 ```
 
 Starts a sequence of tests in which each test consists of a paragraph from war

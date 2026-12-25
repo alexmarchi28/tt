@@ -107,6 +107,7 @@ test, `r` starts the same test again and `C-c` exits.
  - `tt -keys -layout it` Shows on an Italian keyboard which keys you miss most and type slowest.
  - `tt -export results > results.csv` Exports all your saved results, e.g. to a spreadsheet (`tt -export mistakes` for the mistakes, `-json` for JSON).
  - `tt -stats` Prints your personal best, average WPM and accuracy over time, weekly trend, a chart of your daily progress, results by kind of test and most mistyped words.
+ - `tt -stats -words 1000it -t 30 -since 90` Only shows the tests of 30 seconds with these words of the last 90 days.
 
 `tt` is designed to be easily scriptable and integrate nicely with
 other *nix tools. With a little shell scripting most features the user can

@@ -113,7 +113,7 @@ func TestFormatStats(t *testing.T) {
 		"the        3\n" +
 		"because    1\n"
 
-	if got := Format(stored, mistakes, statsNow); got != want {
+	if got := Format(stored, mistakes, Filter{}, statsNow); got != want {
 		t.Errorf("got\n%s\nwant\n%s", got, want)
 	}
 }
@@ -132,7 +132,7 @@ func TestFormatStatsWithoutHistory(t *testing.T) {
 		"Last week  avg wpm 50.00, avg accuracy 100.00% (1 tests)\n" +
 		"All time   avg wpm 50.00, avg accuracy 100.00% (1 tests)\n"
 
-	if got := Format(stored, nil, statsNow); got != want {
+	if got := Format(stored, nil, Filter{}, statsNow); got != want {
 		t.Errorf("got\n%s\nwant\n%s", got, want)
 	}
 }
@@ -200,7 +200,7 @@ func TestFormatStatsByTest(t *testing.T) {
 		"unknown                         avg wpm 40.00, avg accuracy 80.00% (1 tests), best 40 wpm\n" +
 		"words 1000en, 15s, punctuation  avg wpm 66.00, avg accuracy 90.00% (1 tests), best 66 wpm\n"
 
-	if got := Format(stored, nil, statsNow); got != want {
+	if got := Format(stored, nil, Filter{}, statsNow); got != want {
 		t.Errorf("got\n%s\nwant\n%s", got, want)
 	}
 }
