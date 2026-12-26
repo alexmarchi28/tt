@@ -1,7 +1,10 @@
-//go:build !(linux || darwin || dragonfly || freebsd || netbsd || openbsd)
+//go:build !(linux || darwin || dragonfly || freebsd || netbsd || openbsd || windows)
 
 package main
 
-func (tty) supportsGraphics() bool { return false }
+import "errors"
 
-func (tty) cellSize() (width, height int, ok bool) { return 0, 0, false }
+// openTTY fails, tt is still mostly usable via tcell.
+func openTTY() (terminal, error) {
+	return nil, errors.New("the terminal can't be opened on this system")
+}

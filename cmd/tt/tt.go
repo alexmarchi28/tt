@@ -263,7 +263,7 @@ func openCursor(env environment, d displaySettings) (c cursorShaper, closeCursor
 	}
 
 	tty, err := env.openTTY()
-	if err != nil { //As on windows, where tt is still mostly usable via tcell.
+	if err != nil { //tt is still mostly usable via tcell.
 		return keptCursor{}, func() {}
 	}
 

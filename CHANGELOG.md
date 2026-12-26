@@ -4,6 +4,9 @@ New:
  - 1000 common French, Spanish, German, Portuguese, Polish and Finnish words
    (-words 1000fr, 1000es, 1000de, 1000pt, 1000pl and 1000fi), with the
    conjugated forms of the most frequent verbs.
+ - The cursor also glides between the characters on Windows, on the terminals
+   supporting the kitty graphics protocol there (e.g. noctty). The size of the
+   font is read when tt starts.
 
 Changed:
  - The it and fr lists are now 200 common words of the language: the

@@ -12,12 +12,17 @@ type cursorShaper interface {
 }
 
 // typingCursor returns the cursor shown on tty while typing: a caret gliding
-// between the characters if d asks for it and tty can show it, or else a bar.
+// between the characters if d asks for it and tty can show it, or else a bar
+// if tty can change the shape of its cursor.
 func typingCursor(tty terminal, d displaySettings, now func() time.Time) cursorShaper {
 	if d.smoothCursor {
 		if c, ok := newCaret(tty, d.glide, now); ok {
 			return c
 		}
+	}
+
+	if !tty.shapesCursor() {
+		return keptCursor{}
 	}
 
 	return ttyCursor{tty}

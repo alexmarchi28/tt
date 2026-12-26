@@ -27,6 +27,17 @@ jobs:
       - run: go vet ./...
       - run: go test -race ./...
 
+  # Only what is specific to windows, the rest is tested above.
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - run: go vet ./...
+      - run: go test -run "TestParseSizeReply|TestTypedBytes|TestReadReply" ./cmd/tt
+
   lint:
     runs-on: ubuntu-latest
     steps:

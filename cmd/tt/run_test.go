@@ -32,6 +32,7 @@ type ttyBuffer struct {
 	buf          bytes.Buffer
 	closed       bool
 	cellW, cellH int
+	fixedCursor  bool // Whether the shape of its cursor can't be changed.
 }
 
 func (b *ttyBuffer) Write(p []byte) (int, error) {
@@ -52,6 +53,8 @@ func (b *ttyBuffer) Close() error {
 }
 
 func (b *ttyBuffer) supportsGraphics() bool { return b.cellW > 0 }
+
+func (b *ttyBuffer) shapesCursor() bool { return !b.fixedCursor }
 
 func (b *ttyBuffer) cellSize() (width, height int, ok bool) {
 	return b.cellW, b.cellH, b.cellW > 0
@@ -217,6 +220,28 @@ func TestRunShapesTheCursor(t *testing.T) {
 		}
 		if tc.want != "" && !r.tty.closed {
 			t.Errorf("tt %s: the terminal was left open", strings.Join(tc.args, " "))
+		}
+	}
+}
+
+// The cursor is left alone if its shape can't be changed, as on windows, but
+// can still be a gliding caret.
+func TestRunKeepsAFixedCursor(t *testing.T) {
+	t.Parallel()
+
+	for _, cellW := range []int{0, 16} {
+		r := newTestRun(t)
+		r.tty.cellW, r.tty.cellH, r.tty.fixedCursor = cellW, 2*cellW, true
+		done := r.start(t, "hi", "-oneshot", "-noreport")
+		sendKeys(t, r.sim, "hi")
+		waitExitCode(t, done)
+
+		got := r.tty.String()
+		if strings.Contains(got, " q") {
+			t.Errorf("with cells of %d pixels: the terminal got %q, want its cursor kept", cellW, got)
+		}
+		if caret := strings.Contains(got, "\033_Ga=p,"); caret != (cellW > 0) {
+			t.Errorf("with cells of %d pixels: caret shown = %t", cellW, caret)
 		}
 	}
 }
