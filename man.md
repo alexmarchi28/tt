@@ -123,8 +123,8 @@ drills, 0 only favours the words with weak pairs.
 
 : Move the cursor by whole characters. By default it glides between them on
   the terminals supporting the kitty graphics protocol, such as Ghostty and
-  kitty, unless -notheme or -blockcursor is given. The lines scrolling in and
-  out of timed word tests also stop fading.
+  kitty, or noctty on Windows, unless -notheme or -blockcursor is given. The
+  lines scrolling in and out of timed word tests also stop fading.
 
 -glide *MS*
 

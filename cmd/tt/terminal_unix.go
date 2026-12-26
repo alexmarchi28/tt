@@ -4,22 +4,28 @@ package main
 
 import (
 	"bytes"
-	"time"
+	"os"
 
 	"golang.org/x/sys/unix"
 )
 
-const (
-	// graphicsQuery asks whether an image could be shown, and then for the
-	// attributes of the terminal. Every terminal replies to the latter, so
-	// there is no need to wait for those which ignore the former.
-	graphicsQuery = "\033_Gi=31,s=1,v=1,a=q,t=d,f=24;AAAA\033\\\033[c"
-	graphicsReply = "\033_Gi=31;OK"
+// ttyPath is the terminal of the process.
+const ttyPath = "/dev/tty"
 
-	// replyTimeout is how long to wait for a terminal which doesn't reply,
-	// long enough for a slow connection: a late reply would be typed.
-	replyTimeout = time.Second
-)
+// tty is the terminal of the process.
+type tty struct{ *os.File }
+
+// openTTY opens the terminal of the process.
+func openTTY() (terminal, error) {
+	f, err := os.OpenFile(ttyPath, os.O_WRONLY, 0)
+	if err != nil {
+		return nil, err
+	}
+
+	return tty{f}, nil
+}
+
+func (tty) shapesCursor() bool { return true }
 
 func (t tty) cellSize() (width, height int, ok bool) {
 	ws, err := unix.IoctlGetWinsize(int(t.Fd()), unix.TIOCGWINSZ)
@@ -67,27 +73,4 @@ func (t tty) supportsGraphics() bool {
 	}
 
 	return supported
-}
-
-// readReply reads the replies to graphicsQuery, or what came of them within
-// replyTimeout.
-func readReply(read func(p []byte) (int, error)) []byte {
-	var reply []byte
-	buf := make([]byte, 256)
-
-	for deadline := time.Now().Add(replyTimeout); time.Now().Before(deadline); {
-		n, err := read(buf)
-		if err == unix.EINTR {
-			continue
-		} else if err != nil {
-			break
-		}
-
-		reply = append(reply, buf[:n]...)
-		if i := bytes.Index(reply, []byte("\033[?")); i != -1 && bytes.IndexByte(reply[i:], 'c') != -1 {
-			break
-		}
-	}
-
-	return reply
 }

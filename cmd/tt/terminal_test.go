@@ -1,11 +1,9 @@
-//go:build linux || darwin || dragonfly || freebsd || netbsd || openbsd
-
 package main
 
 import (
+	"errors"
+	"syscall"
 	"testing"
-
-	"golang.org/x/sys/unix"
 )
 
 func TestReadReply(t *testing.T) {
@@ -25,7 +23,7 @@ func TestReadReply(t *testing.T) {
 			tc.reads = tc.reads[1:]
 			switch r {
 			case "":
-				return -1, unix.EINTR
+				return -1, syscall.EINTR
 			case "-":
 				return 0, nil
 			}
@@ -37,7 +35,7 @@ func TestReadReply(t *testing.T) {
 		}
 	}
 
-	if got := readReply(func([]byte) (int, error) { return -1, unix.EIO }); len(got) != 0 {
+	if got := readReply(func([]byte) (int, error) { return -1, errors.New("no terminal") }); len(got) != 0 {
 		t.Errorf("reply %q after an error, want none", got)
 	}
 }

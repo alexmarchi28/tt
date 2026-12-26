@@ -62,7 +62,9 @@ make && sudo make install
 
 Best served on a terminal with truecolor and cursor shape support (e.g kitty, iterm).
 On the ones supporting the kitty graphics protocol (e.g. Ghostty, kitty) the
-cursor glides between the characters, see `-glide` and `-nosmooth`.
+cursor glides between the characters, see `-glide` and `-nosmooth`. On Windows
+use [noctty](https://github.com/amanthanvi/winghostty), since Windows Terminal
+doesn't support it.
 
 # Usage
 
