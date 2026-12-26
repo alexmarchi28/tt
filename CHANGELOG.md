@@ -1,4 +1,4 @@
-# Unreleased:
+# 1.4.0:
 
 New:
  - 1000 common French, Spanish, German, Portuguese, Polish and Finnish words
